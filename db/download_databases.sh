@@ -190,6 +190,34 @@ db_humann() {
 }
 
 # ---------------------------------------------------------------------------
+# 9. Nitrogen and phosphorus cycling gene databases               ~1.2 GB + 1.6 GB
+#    NCycDB (Tu et al. 2019, Bioinformatics): 68 N-cycle gene (sub)families,
+#      8 processes, 100 % clustered sequences incl. homologs (anti false-positive)
+#    PCycDB v1.1 (Zeng et al. 2022, Microbiome): 139 P-cycle gene families,
+#      10 processes, incl. homologs
+#    KOfam HMM profiles (KEGG; Aramaki et al. 2020) for KO annotation of MAG genes
+# ---------------------------------------------------------------------------
+db_npcycle() {
+  done_flag npcycle && return
+  local d="${DB_DIR}/npcycle"
+  fetch npcycle https://raw.githubusercontent.com/qichao1984/NCyc/master/data/NCyc_100.faa.gz "${d}/NCyc_100.faa.gz"
+  fetch npcycle https://raw.githubusercontent.com/qichao1984/NCyc/master/data/id2gene.map "${d}/NCyc_id2gene.map"
+  fetch npcycle https://github.com/ZengJiaxiong/Phosphorus-cycling-database/releases/download/untagged-5a0f44fdf33412c5d1d3/PCycDBv1.1.faa "${d}/PCycDBv1.1.faa"
+  fetch npcycle https://github.com/ZengJiaxiong/Phosphorus-cycling-database/releases/download/untagged-5a0f44fdf33412c5d1d3/id2genemap.txt "${d}/PCycDB_id2gene.map"
+  sed -i 's/\r$//' "${d}/NCyc_id2gene.map" "${d}/PCycDB_id2gene.map"
+  run_in "$C_DIAMOND" diamond makedb --in "${d}/NCyc_100.faa.gz" -d "${d}/NCyc_100" --threads "$THREADS"
+  run_in "$C_DIAMOND" diamond makedb --in "${d}/PCycDBv1.1.faa" -d "${d}/PCycDBv1.1" --threads "$THREADS"
+  gzip -f "${d}/PCycDBv1.1.faa"
+  # KOfam
+  mkdir -p "${DB_DIR}/kofam"
+  fetch npcycle https://www.genome.jp/ftp/db/kofam/profiles.tar.gz "${DB_DIR}/kofam/profiles.tar.gz"
+  fetch npcycle https://www.genome.jp/ftp/db/kofam/ko_list.gz "${DB_DIR}/kofam/ko_list.gz"
+  tar -xzf "${DB_DIR}/kofam/profiles.tar.gz" -C "${DB_DIR}/kofam" && rm -f "${DB_DIR}/kofam/profiles.tar.gz"
+  gunzip -f "${DB_DIR}/kofam/ko_list.gz"
+  mark_done npcycle
+}
+
+# ---------------------------------------------------------------------------
 # Database sheet for nf-core/taxprofiler (written after downloads)
 # ---------------------------------------------------------------------------
 write_taxprofiler_sheet() {
@@ -222,7 +250,8 @@ hosts             ~9 GB      human T2T-CHM13v2.0 (FASTA + Bowtie2), wheat IWGSC 
 hostindex         (build)    combined human+wheat minimap2 index (~80 GB RAM job)
 mag               ~65 GB     GTDB-Tk r232, CheckM2, geNomad
 humann            ~40 GB     HUMAnN 3.9 ChocoPhlAn, UniRef90, utility mapping
-sheet             -          write taxprofiler_databases.csv from what is installed
+npcycle           ~2.8 GB    NCycDB, PCycDB v1.1 (N and P cycling genes) + KOfam HMMs
+sheet            -          write taxprofiler_databases.csv from what is installed
 EOF
 }
 
@@ -231,8 +260,8 @@ main() {
   for mod in "$@"; do
     case "$mod" in
       list) list_modules ;;
-      all)  db_taxdump; db_hosts; db_sylph; db_metaphlan; db_mag; db_humann; db_kaiju; db_kraken2; write_taxprofiler_sheet ;;
-      taxdump|kraken2|kraken2_pluspfp|kaiju|metaphlan|sylph|hosts|hostindex|mag|humann) "db_${mod}" ;;
+      all)  db_taxdump; db_hosts; db_npcycle; db_sylph; db_metaphlan; db_mag; db_humann; db_kaiju; db_kraken2; write_taxprofiler_sheet ;;
+      taxdump|kraken2|kraken2_pluspfp|kaiju|metaphlan|sylph|hosts|hostindex|mag|humann|npcycle) "db_${mod}" ;;
       sheet) write_taxprofiler_sheet ;;
       *) echo "unknown module: $mod" >&2; list_modules; exit 1 ;;
     esac

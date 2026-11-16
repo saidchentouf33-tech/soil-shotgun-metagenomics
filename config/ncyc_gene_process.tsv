@@ -1,0 +1,69 @@
+gene	process	domain_note
+amoA_A	Nitrification	archaeal amoA (AOA)
+amoB_A	Nitrification	archaeal amoB (AOA)
+amoC_A	Nitrification	archaeal amoC (AOA)
+amoA_B	Nitrification	bacterial amoA (AOB / comammox)
+amoB_B	Nitrification	bacterial amoB
+amoC_B	Nitrification	bacterial amoC
+hao	Nitrification	hydroxylamine dehydrogenase
+nxrA	Nitrification	nitrite oxidoreductase alpha
+nxrB	Nitrification	nitrite oxidoreductase beta
+pmoA	Nitrification	particulate methane monooxygenase (amo homolog; kept separate)
+pmoB	Nitrification	particulate methane monooxygenase
+pmoC	Nitrification	particulate methane monooxygenase
+narG	Denitrification	membrane nitrate reductase (also first step of DNRA)
+narH	Denitrification	membrane nitrate reductase
+narI	Denitrification	membrane nitrate reductase
+narJ	Denitrification	membrane nitrate reductase chaperone
+narZ	Denitrification	nitrate reductase Z
+narY	Denitrification	nitrate reductase Z
+narW	Denitrification	nitrate reductase Z chaperone
+narV	Denitrification	nitrate reductase Z
+napA	Denitrification	periplasmic nitrate reductase (also DNRA)
+napB	Denitrification	periplasmic nitrate reductase
+napC	Denitrification	periplasmic nitrate reductase
+nirK	Denitrification	Cu nitrite reductase
+nirS	Denitrification	cd1 nitrite reductase
+norB	Denitrification	nitric oxide reductase
+norC	Denitrification	nitric oxide reductase
+nosZ	Denitrification	nitrous oxide reductase
+nirB	DNRA	NADH nitrite reductase large subunit
+nirD	DNRA	NADH nitrite reductase small subunit
+nrfA	DNRA	cytochrome c nitrite reductase
+nrfB	DNRA	cytochrome c nitrite reductase
+nrfC	DNRA	cytochrome c nitrite reductase
+nrfD	DNRA	cytochrome c nitrite reductase
+nasA	Assimilatory nitrate reduction	assimilatory nitrate reductase
+nasB	Assimilatory nitrate reduction	assimilatory nitrate reductase
+narB	Assimilatory nitrate reduction	ferredoxin-nitrate reductase
+narC	Assimilatory nitrate reduction	assimilatory nitrate reductase (cytochrome)
+NR	Assimilatory nitrate reduction	eukaryotic-type nitrate reductase
+nirA	Assimilatory nitrate reduction	ferredoxin-nitrite reductase
+nifD	Nitrogen fixation	nitrogenase
+nifH	Nitrogen fixation	nitrogenase Fe protein
+nifK	Nitrogen fixation	nitrogenase
+nifW	Nitrogen fixation	nitrogenase stabilising protein
+anfG	Nitrogen fixation	Fe-only nitrogenase
+hzsA	Anammox	hydrazine synthase
+hzsB	Anammox	hydrazine synthase
+hzsC	Anammox	hydrazine synthase
+hdh	Anammox	hydrazine dehydrogenase
+hzo	Anammox	hydrazine oxidoreductase
+ureA	Organic N mineralization	urease
+ureB	Organic N mineralization	urease
+ureC	Organic N mineralization	urease
+gdh_K00260	Organic N mineralization	glutamate dehydrogenase
+gdh_K00261	Organic N mineralization	glutamate dehydrogenase
+gdh_K00262	Organic N mineralization	glutamate dehydrogenase
+gdh_K15371	Organic N mineralization	glutamate dehydrogenase
+glsA	Organic N mineralization	glutaminase
+ansB	Organic N mineralization	asparaginase
+nao	Organic N mineralization	nitroalkane oxidase
+nmo	Organic N mineralization	nitronate monooxygenase
+glnA	Ammonium assimilation	glutamine synthetase
+gs_K00264	Ammonium assimilation	glutamate synthase
+gs_K00265	Ammonium assimilation	glutamate synthase
+gs_K00266	Ammonium assimilation	glutamate synthase
+gs_K00284	Ammonium assimilation	glutamate synthase
+asnB	Ammonium assimilation	asparagine synthase
+hcp	Other	hydroxylamine reductase

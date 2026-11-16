@@ -46,6 +46,34 @@ antibiotic-resistance genes with AMRFinderPlus, RGI/CARD, DeepARG, fARGene and A
 with hAMRonization), biosynthetic gene clusters with antiSMASH [38] and GECCO, and protein domains with
 InterProScan [39].
 
+**Nitrogen and phosphorus cycling genes.** Bacterial N- and P-cycling potential was quantified
+three ways.
+
+1. **Reads.** Quality-controlled, human-free reads were aligned with DIAMOND v2.2.9 [44] (blastx)
+   against NCycDB [45] and PCycDB v1.1 [46]. Hits were kept at ≥ 30 % identity, ≥ 25 amino acids and
+   E ≤ 1e-5, using the best hit per read pair. Reads whose best hit was one of the databases' homolog
+   (decoy) sequences were discarded. Each read pair was assigned to a domain from its Kaiju
+   classification. Bacterial gene abundance was expressed per million bacterially classified read pairs.
+2. **MAGs.** MAGs of at least medium quality (CheckM2 completeness ≥ 50 %, contamination ≤ 10 %)
+   classified as prokaryotic by GTDB-Tk were dereplicated at 95 % ANI with dRep v4.0.3 [47]. Genes were
+   predicted with Pyrodigal and annotated against NCycDB and PCycDB (DIAMOND blastp, ≥ 50 % identity,
+   ≥ 70 % query coverage) and with KofamScan v1.3.0 [48] (KEGG KOs above the adaptive score thresholds).
+   The relative abundance of each catalogue genome in each sample was estimated with CoverM v0.8.0 [49]
+   (minimap2, ≥ 95 % read identity, ≥ 75 % aligned). Community-level potential was computed as the sum
+   over bacterial genomes of relative abundance × gene copies.
+3. **HUMAnN.** HUMAnN gene families were regrouped to KEGG KOs and filtered to a curated set of N- and
+   P-cycling KOs (`config/np_gene_sets.tsv`).
+
+Genes were grouped into processes following NCycDB and PCycDB:
+* nitrogen fixation, nitrification, denitrification, DNRA, assimilatory nitrate reduction, anammox,
+  and organic N mineralization and ammonium assimilation;
+* inorganic P solubilization, organic P mineralization, phosphonate degradation and synthesis,
+  phosphite oxidation, P transport, P-starvation regulation and polyphosphate metabolism.
+
+Treatment effects on gene and process abundances were tested with linear models on log(x + 1)
+(F-test for treatment, adjusted for block where applicable), with Benjamini–Hochberg correction within
+each evidence line and cycle, and Kruskal–Wallis tests as a non-parametric check.
+
 ## Statistical analysis
 
 Analyses were done in R v4.4 [40].
@@ -106,3 +134,9 @@ Analyses were done in R v4.4 [40].
 41. Oksanen J et al. vegan.
 42. Lin H, Peddada SD. ANCOM-BC2. *Nat Methods* 2024.
 43. Mallick H et al. MaAsLin2. *PLoS Comput Biol* 2021.
+44. Buchfink B et al. DIAMOND. *Nat Methods* 2021.
+45. Tu Q et al. NCycDB. *Bioinformatics* 2019;35:1040–1048.
+46. Zeng J et al. PCycDB. *Microbiome* 2022;10.
+47. Olm MR et al. dRep. *ISME J* 2017.
+48. Aramaki T et al. KofamKOALA. *Bioinformatics* 2020.
+49. Aroney STN et al. CoverM. *Bioinformatics* 2025.

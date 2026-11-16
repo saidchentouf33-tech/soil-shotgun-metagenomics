@@ -1,0 +1,84 @@
+cycle	process	gene	ko	note
+N	Nitrogen fixation	nifH	K02588	nitrogenase Fe protein
+N	Nitrogen fixation	nifD	K02586	nitrogenase Mo-Fe alpha
+N	Nitrogen fixation	nifK	K02591	nitrogenase Mo-Fe beta
+N	Nitrogen fixation	anfG	K00531	Fe-only nitrogenase delta
+N	Nitrification	amoA	K28504	ammonia monooxygenase subunit A (KEGG M00528)
+N	Nitrification	amoB	K10945	ammonia/methane monooxygenase B
+N	Nitrification	amoC	K10946	ammonia/methane monooxygenase C
+N	Nitrification	hao	K10535	hydroxylamine dehydrogenase
+N	Nitrification	nxrA	K00370	nitrite oxidoreductase alpha (shares KO with narG)
+N	Nitrification	nxrB	K00371	nitrite oxidoreductase beta (shares KO with narH)
+N	Denitrification	narG	K00370	membrane nitrate reductase alpha
+N	Denitrification	narH	K00371	membrane nitrate reductase beta
+N	Denitrification	narI	K00374	membrane nitrate reductase gamma
+N	Denitrification	napA	K02567	periplasmic nitrate reductase
+N	Denitrification	napB	K02568	periplasmic nitrate reductase small subunit
+N	Denitrification	nirK	K00368	Cu nitrite reductase (NO-forming)
+N	Denitrification	nirS	K15864	cd1 nitrite reductase (NO-forming)
+N	Denitrification	norB	K04561	nitric oxide reductase B
+N	Denitrification	norC	K02305	nitric oxide reductase C
+N	Denitrification	nosZ	K00376	nitrous oxide reductase
+N	DNRA	nirB	K00362	nitrite reductase (NADH) large subunit
+N	DNRA	nirD	K00363	nitrite reductase (NADH) small subunit
+N	DNRA	nrfA	K03385	cytochrome c nitrite reductase
+N	DNRA	nrfH	K15876	cytochrome c nitrite reductase small subunit
+N	Assimilatory nitrate reduction	nasA	K00372	assimilatory nitrate reductase catalytic subunit
+N	Assimilatory nitrate reduction	nasB	K00360	assimilatory nitrate reductase electron transfer subunit
+N	Assimilatory nitrate reduction	narB	K00367	ferredoxin-nitrate reductase
+N	Assimilatory nitrate reduction	nirA	K00366	ferredoxin-nitrite reductase
+N	Anammox	hzsA	K20932	hydrazine synthase alpha
+N	Anammox	hzsB	K20933	hydrazine synthase beta
+N	Anammox	hzsC	K20934	hydrazine synthase gamma
+N	Anammox	hdh	K20935	hydrazine dehydrogenase
+N	Organic N mineralization	ureC	K01428	urease alpha
+N	Organic N mineralization	ureB	K01429	urease beta
+N	Organic N mineralization	ureA	K01430	urease gamma
+N	Organic N mineralization	gdhA	K00262	glutamate dehydrogenase (NADP+)
+N	Organic N mineralization	gudB	K00260	glutamate dehydrogenase
+N	Ammonium assimilation	glnA	K01915	glutamine synthetase
+N	Ammonium assimilation	gltB	K00265	glutamate synthase (NADPH) large chain
+N	Ammonium assimilation	gltD	K00266	glutamate synthase (NADPH) small chain
+P	Inorganic P solubilization	gcd	K00117	quinoprotein glucose dehydrogenase
+P	Inorganic P solubilization	pqqB	K06136	PQQ biosynthesis protein B
+P	Inorganic P solubilization	pqqC	K06137	PQQ synthase
+P	Inorganic P solubilization	pqqD	K06138	PQQ biosynthesis protein D
+P	Inorganic P solubilization	pqqE	K06139	PQQ biosynthesis enzyme E
+P	Inorganic P solubilization	ppa	K01507	inorganic pyrophosphatase
+P	Organic P mineralization	phoA	K01077	alkaline phosphatase A
+P	Organic P mineralization	phoD	K01113	alkaline phosphatase D
+P	Organic P mineralization	phoX	NA	alkaline phosphatase X (no KEGG KO; profiled via PCycDB)
+P	Organic P mineralization	appA	K01093	4-phytase / acid phosphatase
+P	Organic P mineralization	phy	K01083	3-phytase
+P	Organic P mineralization	phoN	K09474	acid phosphatase (class A)
+P	Organic P mineralization	aphA	K03788	acid phosphatase (class B)
+P	Organic P mineralization	ugpQ	K01126	glycerophosphodiester phosphodiesterase
+P	Phosphonate degradation	phnG	K06164	C-P lyase subunit PhnG
+P	Phosphonate degradation	phnH	K06165	C-P lyase subunit PhnH
+P	Phosphonate degradation	phnI	K06166	C-P lyase subunit PhnI
+P	Phosphonate degradation	phnJ	K06163	C-P lyase core PhnJ
+P	Phosphonate degradation	phnK	K05780	C-P lyase PhnK
+P	Phosphonate degradation	phnL	K05781	C-P lyase PhnL
+P	Phosphonate degradation	phnM	K06162	C-P lyase PhnM
+P	Phosphonate degradation	phnW	K03430	2-aminoethylphosphonate-pyruvate transaminase
+P	Phosphonate degradation	phnX	K05306	phosphonoacetaldehyde hydrolase
+P	Phosphonate degradation	phnA	K19670	phosphonoacetate hydrolase
+P	P transport	pstS	K02040	phosphate ABC transporter substrate-binding
+P	P transport	pstC	K02037	phosphate ABC transporter permease C
+P	P transport	pstA	K02038	phosphate ABC transporter permease A
+P	P transport	pstB	K02036	phosphate ABC transporter ATP-binding
+P	P transport	pit	K03306	low-affinity inorganic phosphate transporter
+P	P transport	phnC	K02041	phosphonate ABC transporter ATP-binding
+P	P transport	phnD	K02044	phosphonate ABC transporter substrate-binding
+P	P transport	phnE	K02042	phosphonate ABC transporter permease
+P	P transport	ugpB	K05813	sn-glycerol-3-phosphate transporter substrate-binding
+P	P transport	ugpA	K05814	sn-glycerol-3-phosphate transporter permease A
+P	P transport	ugpE	K05815	sn-glycerol-3-phosphate transporter permease E
+P	P transport	ugpC	K05816	sn-glycerol-3-phosphate transporter ATP-binding
+P	P starvation regulation	phoB	K07657	phosphate regulon response regulator
+P	P starvation regulation	phoR	K07636	phosphate regulon sensor histidine kinase
+P	P starvation regulation	phoU	K02039	phosphate transport system regulator
+P	P starvation regulation	phoH	K06217	phosphate starvation-inducible protein
+P	Polyphosphate metabolism	ppk1	K00937	polyphosphate kinase 1
+P	Polyphosphate metabolism	ppk2	K22468	polyphosphate kinase 2
+P	Polyphosphate metabolism	ppx	K01524	exopolyphosphatase

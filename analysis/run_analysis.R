@@ -21,9 +21,15 @@ opt <- parse_args(OptionParser(option_list = list(
   make_option("--metadata", type = "character"),
   make_option("--min_prevalence", type = "double", default = 0.10,
               help = "keep taxa present in at least this fraction of samples [0.10]"),
-  make_option("--seed", type = "integer", default = 2026)
+  make_option("--seed", type = "integer", default = 2026),
+  make_option("--gene_sets", type = "character", default = NULL,
+              help = "N/P KO gene sets [config/np_gene_sets.tsv next to this script]")
 )))
 stopifnot(!is.null(opt$results))
+if (is.null(opt$gene_sets)) {
+  me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
+  opt$gene_sets <- file.path(dirname(normalizePath(me)), "..", "config", "np_gene_sets.tsv")
+}
 set.seed(opt$seed)
 R  <- normalizePath(opt$results)
 TB <- file.path(R, "07_summary", "tables")
@@ -242,6 +248,126 @@ section("MAG summary", {
     coord_flip() + labs(x = NULL, y = "MAGs", fill = "MIMAG", title = "Medium/high-quality MAGs by phylum (GTDB r232)")
   save_plot(p, "07_mags_by_phylum", 7, 6)
 })
+
+# =============================================================================
+# 6. Treatment effects on BACTERIAL nitrogen and phosphorus cycling genes
+#    Three independent evidence lines, each tested at gene and process level:
+#      reads_NCyc/PCycDB : step 8, bacterial reads per million bacterial read pairs
+#      MAGs              : step 9, abundance-weighted gene copies in bacterial MAGs
+#      HUMAnN_KO         : step 6, KEGG KOs of config/np_gene_sets.tsv (CPM)
+#    Model: log1p(abundance) ~ [block +] treatment; ANOVA F-test for the treatment
+#    term (adjusted for block); BH correction within each evidence line x level x cycle.
+#    Effect size: back-transformed difference of each treatment vs the reference
+#    level ('control' if present, else the first level).
+# =============================================================================
+np_test <- function(long, value_col, feature_col, label) {
+  stopifnot(has_groups)
+  d <- add_meta(long)[!is.na(treatment)]
+  ref <- if ("control" %in% d$treatment) "control" else sort(unique(d$treatment))[1]
+  # complete the sample x feature grid with zeros (absent gene = 0)
+  grid <- CJ(sample = unique(d$sample), feature = unique(d[[feature_col]]))
+  setnames(d, c(feature_col, value_col), c("feature", "value"))
+  d <- d[, .(value = sum(value)), by = .(sample, feature, cycle)]
+  cyc <- unique(d[, .(feature, cycle)])
+  d <- merge(grid, d[, .(sample, feature, value)], by = c("sample", "feature"), all.x = TRUE)
+  d[is.na(value), value := 0]
+  d <- merge(merge(d, cyc, by = "feature"), meta, by = "sample")
+  d[, treatment := relevel(factor(treatment), ref = ref)]
+  use_block <- "block" %in% names(d) && length(unique(na.omit(d$block))) > 1
+  res <- d[, {
+    if (sum(value > 0) < 3 || length(unique(treatment)) < 2) NULL else {
+      f <- if (use_block) log1p(value) ~ factor(block) + treatment else log1p(value) ~ treatment   # treatment tested after block
+      m <- lm(f, data = .SD)
+      a <- anova(m)
+      co <- coef(summary(m)); tr <- grep("^treatment", rownames(co))
+      kw <- tryCatch(kruskal.test(value ~ treatment)$p.value, error = function(e) NA_real_)
+      c(list(n = .N, prevalence = mean(value > 0), mean_ref = mean(value[treatment == ref]),
+             F = a["treatment", "F value"], p_anova = a["treatment", "Pr(>F)"], p_kruskal = kw),
+        setNames(as.list(round(100 * (exp(co[tr, 1]) - 1), 2)), paste0("pct_change_", sub("^treatment", "", rownames(co)[tr]), "_vs_", ref)))
+    }
+  }, by = .(cycle, feature)]
+  if (!nrow(res)) stop("no testable features")
+  res[, p_adj_BH := p.adjust(p_anova, "BH"), by = cycle]
+  res[, evidence := label]
+  setorder(res, cycle, p_adj_BH)
+  list(res = res, data = d)
+}
+
+np_plots <- function(d, res, label, level) {
+  sig <- res[p_adj_BH < 0.05, feature]
+  # log2 fold change of each treatment's mean vs the reference level -> heatmap
+  ref <- levels(d$treatment)[1]
+  h <- d[, .(m = mean(value)), by = .(feature, cycle, treatment)]
+  h <- merge(h, h[treatment == ref, .(feature, m_ref = m)], by = "feature")
+  h <- h[treatment != ref][, lfc := log2((m + 1e-6) / (m_ref + 1e-6))]
+  lim <- max(1, quantile(abs(h$lfc), .98, na.rm = TRUE))
+  h[, lab := ifelse(feature %in% sig, paste0(feature, " *"), feature)]
+  p <- ggplot(h, aes(treatment, lab, fill = pmax(pmin(lfc, lim), -lim))) + geom_tile() +
+    geom_text(aes(label = sprintf("%.2f", lfc)), size = 2.5) +
+    scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b", limits = c(-lim, lim)) +
+    facet_grid(cycle ~ ., scales = "free_y", space = "free_y") +
+    labs(x = NULL, y = NULL, fill = paste0("log2 FC vs\n", ref), title = paste0(label, " - ", level, "  (* BH-adjusted p < 0.05)")) +
+    theme(axis.text.y = element_text(size = if (level == "gene") 5 else 8))
+  save_plot(p, paste0("08_np_heatmap_", label, "_", level), 7, if (level == "gene") 14 else 6)
+  if (level == "process") {
+    p2 <- ggplot(d, aes(treatment, value, fill = treatment)) + geom_boxplot(outlier.shape = NA) +
+      geom_jitter(width = .15, size = .8) + facet_wrap(cycle ~ feature, scales = "free_y") + guides(fill = "none") +
+      labs(x = NULL, y = "abundance", title = paste(label, "- bacterial N and P processes"))
+    save_plot(p2, paste0("09_np_process_boxplots_", label), 14, 10)
+  }
+}
+
+np_sources <- list()
+section("N/P genes in bacterial reads (NCycDB / PCycDB)", {
+  x <- rd(file.path(TB, "np_reads_long.tsv"))[domain == "Bacteria"]
+  # 'Intracellular P metabolism' (nucleotide, glycolysis genes) is reported but not a P-cycling process
+  np_sources$reads <- list(long = x, value = "per_million_bacterial_pairs")
+  # domain split: what share of each process is bacterial vs archaeal etc.
+  y <- rd(file.path(TB, "np_reads_long.tsv"))
+  dom <- y[, .(pairs = sum(pairs)), by = .(cycle, process, domain)][, share := pairs / sum(pairs), by = .(cycle, process)]
+  fwrite(dom, file.path(ST, "np_reads_domain_share.tsv"), sep = "\t")
+  p <- ggplot(dom, aes(process, share, fill = domain)) + geom_col() + coord_flip() + facet_wrap(~cycle, scales = "free_y") +
+    labs(x = NULL, y = "share of gene hits", title = "Which domain carries each N/P process (reads, Kaiju taxonomy)")
+  save_plot(p, "08_np_domain_share", 10, 6)
+  np_sources <<- np_sources
+})
+section("N/P genes in bacterial MAGs", {
+  x <- rd(file.path(TB, "np_mag_community.tsv"))[domain == "Bacteria"]
+  for (src in unique(x$source)) np_sources[[paste0("MAG_", src)]] <- list(long = x[source == src], value = "abundance_weighted_copies")
+  np_sources <<- np_sources
+})
+section("N/P KEGG KOs from HUMAnN", {
+  f <- file.path(R, "06_humann", "joined", "ko_cpm_unstratified.tsv")
+  x <- rd(f); setnames(x, 1, "ko")
+  colnames(x) <- sub("_Abundance.*$", "", colnames(x))
+  sets <- fread(opt$gene_sets)
+  long <- melt(x[ko %in% sets$ko], id.vars = "ko", variable.name = "sample", value.name = "cpm")
+  long <- merge(long, sets[ko != "NA", .(ko, cycle, process, gene)], by = "ko", allow.cartesian = TRUE)
+  np_sources$HUMAnN_KO <- list(long = long[, sample := as.character(sample)], value = "cpm")
+  np_sources <<- np_sources
+})
+if (length(np_sources) && has_groups) {
+  all_res <- list()
+  for (nm in names(np_sources)) {
+    s <- np_sources[[nm]]
+    for (level in c("process", "gene")) section(paste("N/P test", nm, level), {
+      long <- copy(s$long)
+      long <- long[!(cycle == "P" & process == "Intracellular P metabolism") | level == "gene"]
+      out <- np_test(long, s$value, level, nm)
+      fwrite(out$res, file.path(ST, paste0("np_treatment_", nm, "_", level, ".tsv")), sep = "\t")
+      np_plots(out$data, out$res, nm, level)
+      all_res[[paste(nm, level)]] <- out$res[, level := level]
+      all_res <<- all_res
+    })
+  }
+  if (length(all_res)) {
+    comb <- rbindlist(all_res, fill = TRUE)
+    fwrite(comb, file.path(ST, "np_treatment_all_evidence.tsv"), sep = "\t")
+    # consistency across evidence lines: processes significant in >= 2 lines
+    cons <- comb[level == "process", .(n_lines = .N, n_sig = sum(p_adj_BH < 0.05), min_padj = min(p_adj_BH)), by = .(cycle, feature)]
+    fwrite(cons[order(-n_sig, min_padj)], file.path(ST, "np_treatment_consistency.tsv"), sep = "\t")
+  }
+}
 
 writeLines(capture.output(sessionInfo()), file.path(ST, "R_sessionInfo.txt"))
 message("\nFigures: ", FG, "\nStatistics: ", ST)

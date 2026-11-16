@@ -1,0 +1,140 @@
+gene	process
+gcd	Inorganic P solubilization
+gdh	Inorganic P solubilization
+ppa	Inorganic P solubilization
+phoA	Organic P mineralization
+phoD	Organic P mineralization
+phoX	Organic P mineralization
+phoN	Organic P mineralization
+phoC	Organic P mineralization
+appA	Organic P mineralization
+phy	Organic P mineralization
+olpA	Organic P mineralization
+aphA	Organic P mineralization
+pafA	Organic P mineralization
+ugpQ	Organic P mineralization
+glpQ	Organic P mineralization
+ushA	Organic P mineralization
+opd	Organic P mineralization
+phnG	Phosphonate degradation
+phnH	Phosphonate degradation
+phnI	Phosphonate degradation
+phnJ	Phosphonate degradation
+phnK	Phosphonate degradation
+phnL	Phosphonate degradation
+phnM	Phosphonate degradation
+phnN	Phosphonate degradation
+phnO	Phosphonate degradation
+phnP	Phosphonate degradation
+phnPP	Phosphonate degradation
+phnA	Phosphonate degradation
+phnW	Phosphonate degradation
+phnX	Phosphonate degradation
+phnY	Phosphonate degradation
+phny	Phosphonate degradation
+phnZ	Phosphonate degradation
+pbfA	Phosphonate degradation
+aepP	Phosphonate synthesis
+aepS	Phosphonate synthesis
+aepV	Phosphonate synthesis
+aepW	Phosphonate synthesis
+aepX	Phosphonate synthesis
+pepM	Phosphonate synthesis
+ppd	Phosphonate synthesis
+mpnS	Phosphonate synthesis
+fomC	Phosphonate synthesis
+phpC	Phosphonate synthesis
+htxA	Phosphite oxidation
+htxB	Phosphite oxidation
+ptxA	Phosphite oxidation
+ptxB	Phosphite oxidation
+ptxC	Phosphite oxidation
+ptxD	Phosphite oxidation
+phnD_phosphite	Phosphite oxidation
+pstS	P transport
+pstA	P transport
+pstB	P transport
+pstC	P transport
+pit	P transport
+phnC	P transport
+phnD	P transport
+phnE	P transport
+phnS	P transport
+phnT	P transport
+phnU	P transport
+phnV	P transport
+ugpA	P transport
+ugpB	P transport
+ugpC	P transport
+ugpE	P transport
+glpT	P transport
+pgtA	P transport
+pgtB	P transport
+pgtC	P transport
+pgtP	P transport
+phoB	P starvation regulation
+phoR	P starvation regulation
+phoU	P starvation regulation
+phoH	P starvation regulation
+phoP	P starvation regulation
+RegX3	P starvation regulation
+SenX3	P starvation regulation
+phnF	P starvation regulation
+phnR	P starvation regulation
+spoT	P starvation regulation
+lysR	P starvation regulation
+ppk	Polyphosphate metabolism
+ppx	Polyphosphate metabolism
+pphA	Intracellular P metabolism
+ADE2	Intracellular P metabolism
+adk	Intracellular P metabolism
+cmk	Intracellular P metabolism
+dcd	Intracellular P metabolism
+deoB	Intracellular P metabolism
+dut	Intracellular P metabolism
+gmk	Intracellular P metabolism
+gnd	Intracellular P metabolism
+gnl	Intracellular P metabolism
+gntK	Intracellular P metabolism
+guaA	Intracellular P metabolism
+guaB	Intracellular P metabolism
+ndk	Intracellular P metabolism
+nrdA	Intracellular P metabolism
+nrdB	Intracellular P metabolism
+nrdD	Intracellular P metabolism
+nrdE	Intracellular P metabolism
+nrdF	Intracellular P metabolism
+nrdJ	Intracellular P metabolism
+rtpR	Intracellular P metabolism
+pckA	Intracellular P metabolism
+pckG	Intracellular P metabolism
+ppc	Intracellular P metabolism
+ppdK	Intracellular P metabolism
+pps	Intracellular P metabolism
+prsA	Intracellular P metabolism
+ptsH	Intracellular P metabolism
+ptsI	Intracellular P metabolism
+purA	Intracellular P metabolism
+purB	Intracellular P metabolism
+purC	Intracellular P metabolism
+purD	Intracellular P metabolism
+purE	Intracellular P metabolism
+purF	Intracellular P metabolism
+purH	Intracellular P metabolism
+purK	Intracellular P metabolism
+purL	Intracellular P metabolism
+purM	Intracellular P metabolism
+purN	Intracellular P metabolism
+purO	Intracellular P metabolism
+purP	Intracellular P metabolism
+purQ	Intracellular P metabolism
+purS	Intracellular P metabolism
+purT	Intracellular P metabolism
+pyk	Intracellular P metabolism
+pyrE	Intracellular P metabolism
+pyrF	Intracellular P metabolism
+pyrG	Intracellular P metabolism
+pyrH	Intracellular P metabolism
+rpiA	Intracellular P metabolism
+thyA	Intracellular P metabolism
+tmk	Intracellular P metabolism

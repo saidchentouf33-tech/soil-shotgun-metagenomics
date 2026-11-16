@@ -15,6 +15,9 @@ Writes OUT_DIR/07_summary/tables/:
   mag_summary.tsv            every MAG with CheckM2 quality, MIMAG tier, GTDB taxonomy (step 4)
   virus_summary.tsv          geNomad viruses / plasmids per assembly          (step 4)
   nonpareil.tsv              Nonpareil coverage and diversity index           (step 1)
+  np_reads_long.tsv          N/P cycling genes in reads by domain, per million (bacterial) pairs (step 8)
+  np_mag_genes.tsv           N/P genes per bacterial MAG (NCycDB, PCycDB, KOfam)          (step 9)
+  np_mag_community.tsv       abundance-weighted N/P gene copies of MAGs per sample          (step 9)
 Only standard library: runs anywhere Python >= 3.8 is installed.
 """
 import argparse, csv, glob, gzip, os, re, sys
@@ -115,7 +118,8 @@ def kraken2(results, outdir, meta):
 
 
 def kaiju(results, outdir):
-    files = sorted(glob.glob(os.path.join(results, '01_taxprofiler', 'kaiju', '**', '*.tsv'), recursive=True))
+    # kaiju2table summaries are *.txt (the *.tsv files are per-read classifications)
+    files = sorted(glob.glob(os.path.join(results, '01_taxprofiler', 'kaiju', '**', '*.txt'), recursive=True))
     rows, overview = [], {}
     for f in files:
         per = defaultdict(lambda: [0, 0])  # sample -> [classified, unclassified]
@@ -204,6 +208,73 @@ def viruses(results, outdir):
         write_tsv(os.path.join(outdir, 'virus_summary.tsv'), ['assembly', 'virus_contigs', 'plasmid_contigs'], rows)
 
 
+def np_reads(results, outdir):
+    """Step 8: per-sample N/P gene counts by domain -> normalised long table."""
+    rows = []
+    for f in sorted(glob.glob(os.path.join(results, '08_np_reads', '*.np_reads.tsv'))):
+        tot = bact = None
+        with open(f) as fh:
+            lines = fh.read().splitlines()
+        for l in lines:
+            if l.startswith('#total_pairs'):
+                tot = int(l.split('\t')[1])
+            elif l.startswith('#bacterial_pairs'):
+                bact = int(l.split('\t')[1])
+        body = [l for l in lines if not l.startswith('#')]
+        for r in csv.DictReader(body, delimiter='\t'):
+            n = int(r['pairs'])
+            rpm = 1e6 * n / tot if tot else ''
+            rpm_b = 1e6 * n / bact if (bact and r['domain'] == 'Bacteria') else ''
+            rows.append([r['sample'], r['cycle'], r['process'], r['gene'], r['domain'], n, tot, bact,
+                         round(rpm, 4) if rpm != '' else '', round(rpm_b, 4) if rpm_b != '' else ''])
+    if rows:
+        write_tsv(os.path.join(outdir, 'np_reads_long.tsv'),
+                  ['sample', 'cycle', 'process', 'gene', 'domain', 'pairs', 'total_pairs', 'bacterial_pairs',
+                   'per_million_pairs', 'per_million_bacterial_pairs'], rows)
+
+
+def np_mags(results, outdir):
+    """Step 9: community-weighted N/P gene potential of bacterial MAGs per sample."""
+    base = os.path.join(results, '09_np_mags')
+    gfile = os.path.join(base, 'mag_np_genes.tsv')
+    if not os.path.exists(gfile):
+        return
+    tax = {}
+    tf = os.path.join(base, 'mag_taxonomy.tsv')
+    if os.path.exists(tf):
+        for r in csv.DictReader(open(tf), delimiter='\t'):
+            tax[r['genome']] = r['gtdb_classification']
+    genes = list(csv.DictReader(open(gfile), delimiter='\t'))
+    for g in genes:
+        g['gtdb_classification'] = tax.get(g['genome'], '')
+    write_tsv(os.path.join(outdir, 'np_mag_genes.tsv'), list(genes[0].keys()) if genes else [], [list(g.values()) for g in genes])
+    ab = defaultdict(dict)  # sample -> genome -> rel. abundance (%)
+    for f in glob.glob(os.path.join(base, 'coverm', '*.tsv')):
+        with open(f) as fh:
+            rd = csv.reader(fh, delimiter='\t')
+            hdr = next(rd)
+            ci = [i for i, h in enumerate(hdr) if h.endswith('Relative Abundance (%)')]
+            if not ci:
+                continue
+            s = hdr[ci[0]].replace(' Relative Abundance (%)', '')
+            for r in rd:
+                if r[0] != 'unmapped':
+                    ab[s][r[0]] = float(r[ci[0]])
+    if not ab:
+        return
+    agg = defaultdict(float)
+    for s, gab in ab.items():
+        for g in genes:
+            dom = 'Bacteria' if g['gtdb_classification'].startswith('d__Bacteria') else \
+                  'Archaea' if g['gtdb_classification'].startswith('d__Archaea') else 'unclassified'
+            a = gab.get(g['genome'], 0.0)
+            if a:
+                agg[(s, g['source'], g['cycle'], g['process'], g['gene'], dom)] += a * int(g['copies'])
+    write_tsv(os.path.join(outdir, 'np_mag_community.tsv'),
+              ['sample', 'source', 'cycle', 'process', 'gene', 'domain', 'abundance_weighted_copies'],
+              [list(k) + [round(v, 5)] for k, v in sorted(agg.items())])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--results', required=True)
@@ -221,6 +292,8 @@ def main():
     ov.update(sylph(R, T))
     mags(R, T)
     viruses(R, T)
+    np_reads(R, T)
+    np_mags(R, T)
     npl = glob.glob(os.path.join(R, '01_taxprofiler', 'nonpareil', '*all_samples*.tsv'))
     if npl:
         with open(npl[0]) as fh:

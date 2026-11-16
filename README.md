@@ -33,8 +33,43 @@ raw FASTQ ─► 0 integrity check (gzip, md5, pair sync, seqkit stats)
                  MEGAHIT ─ MetaBAT2/MaxBin2/CONCOCT/SemiBin2 ─ DAS Tool ─ CheckM2 ─ Tiara
                  GTDB-Tk r232 taxonomy ─ geNomad viruses & plasmids
                  └► 5 nf-core/funcscan 4.0.0  CAZymes (dbCAN) · ARGs · BGCs (antiSMASH) · InterProScan
-all ─────► 7 summary tables + R statistics (diversity, PERMANOVA, ANCOM-BC2, MaAsLin2) + figures
+           ├► 8 N & P cycling genes in reads: DIAMOND vs NCycDB + PCycDB, each hit assigned to
+           │     Bacteria / Archaea / Eukaryota / Viruses by Kaiju → per million bacterial read pairs
+           └► 9 N & P pathways in bacterial MAGs: dRep catalogue → NCycDB / PCycDB / KOfam (KEGG)
+                 → CoverM abundance of every genome in every sample → abundance-weighted gene copies
+all ─────► 7 summary tables + R statistics (diversity, PERMANOVA, ANCOM-BC2, MaAsLin2,
+             treatment tests on bacterial N and P genes/processes) + figures
 ```
+
+## Objective: treatment effects on bacterial nitrogen and phosphorus cycling
+
+Bacterial N and P cycling potential is measured three independent ways, and each is tested
+for treatment effects at the **gene** level and the **process** level:
+
+| Evidence | Database | Unit | Step |
+|---|---|---|---|
+| Reads | NCycDB (68 N gene families) and PCycDB v1.1 (139 P gene families) | bacterial hits per million bacterial read pairs | 8 |
+| Bacterial MAGs | NCycDB, PCycDB and KOfam (KEGG KOs) | Σ genome relative abundance × gene copies | 9 |
+| HUMAnN | KEGG KOs in `config/np_gene_sets.tsv` | copies per million | 6 |
+
+**Processes.**
+* Nitrogen: N fixation, nitrification (archaeal and bacterial *amo* kept separate), denitrification,
+  DNRA, assimilatory nitrate reduction, anammox, organic N mineralization, NH₄⁺ assimilation.
+* Phosphorus: inorganic P solubilization, organic P mineralization, phosphonate degradation and
+  synthesis, phosphite oxidation, P transport, P-starvation regulation, polyphosphate metabolism.
+
+The gene-to-process assignments are in `config/ncyc_gene_process.tsv`, `config/pcyc_gene_process.tsv`
+and `config/np_gene_sets.tsv`. These are plain tables you can edit.
+
+**Statistics.** The model is `log1p(abundance) ~ [block +] treatment`, with an F-test for treatment,
+Benjamini–Hochberg correction, and a Kruskal–Wallis test as a non-parametric check. The effect of each
+treatment is reported as % change versus `control`.
+
+**Outputs.**
+* `07_summary/stats/np_treatment_*.tsv`: results per evidence line and level.
+* `np_treatment_consistency.tsv`: processes significant in several evidence lines.
+* `np_reads_domain_share.tsv`: which domain carries each process.
+* Figures: log2 fold-change heatmaps and process boxplots.
 
 ## Requirements
 
@@ -100,6 +135,8 @@ from the first read header** of each file, and writes all the sheets. Files that
 | `04_mag/` | assemblies, bins, CheckM2, GTDB-Tk, geNomad viruses and plasmids, MultiQC |
 | `05_funcscan/` | CAZymes, antibiotic-resistance genes, biosynthetic gene clusters, protein domains |
 | `06_humann/joined/` | gene families, KO, EC, Pfam, GO and pathways (CPM) |
+| `08_np_reads/` | DIAMOND hits vs NCycDB / PCycDB and per-sample N/P gene counts by domain |
+| `09_np_mags/` | dereplicated MAG catalogue, N/P genes per genome, CoverM abundance per sample |
 | `07_summary/tables` | tidy tables, including `classification_overview.tsv` (% identified per method) and `kraken2_domains.tsv` |
 | `07_summary/figures` | publication figures (PDF + 300 dpi PNG) |
 | `07_summary/stats` | PERMANOVA, betadisper, alpha diversity, ANCOM-BC2, MaAsLin2, R sessionInfo |
@@ -124,6 +161,8 @@ from the first read header** of each file, and writes all the sheets. Files that
 | 4 mag | 3–7 days (MEGAHIT and binning dominate) |
 | 5 funcscan | 2–5 days (InterProScan dominates; set `RUN_INTERPROSCAN=false` to skip) |
 | 6 HUMAnN | 4–12 h per sample (translated search) |
+| 8 N/P genes in reads | ≈ 1–3 h per sample (DIAMOND blastx, 2 small databases) |
+| 9 N/P in MAGs | prepare 6–24 h (KOfamScan); CoverM ≈ 0.5 h per sample |
 
 ## Layout
 

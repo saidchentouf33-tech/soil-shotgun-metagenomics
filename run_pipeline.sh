@@ -15,7 +15,9 @@
 #   4  nf-core/mag                         (assembly, binning, MAG QC/taxonomy, viruses)
 #   5  nf-core/funcscan                    (CAZymes, ARGs, BGCs, protein domains)                        after 4
 #   6  HUMAnN 3.9                          (array, per sample) + join                                    after 1
-#   7  summary tables + R statistics       (after everything)
+#   8  N/P cycling genes in reads          (array, per sample: NCycDB, PCycDB, by domain)               after 1
+#   9  N/P pathways in bacterial MAGs      (dRep catalogue, NCycDB/PCycDB/KOfam; CoverM per sample)      after 4 (+1)
+#   7  summary tables + R statistics       (after everything, incl. 8 and 9)
 # =============================================================================
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,7 +27,7 @@ mkdir -p logs
 
 DRY=0; STEPS=()
 for a in "$@"; do [[ "$a" == "--dry-run" ]] && DRY=1 || STEPS+=("$a"); done
-[[ ${#STEPS[@]} -gt 0 ]] || STEPS=(0 1 2 3 4 5 6 7)
+[[ ${#STEPS[@]} -gt 0 ]] || STEPS=(0 1 2 3 4 5 6 7 8 9)
 want() { local s; for s in "${STEPS[@]}"; do [[ "$s" == "$1" ]] && return 0; done; return 1; }
 
 SB=(sbatch --parsable --partition="${SLURM_PARTITION}")
@@ -57,8 +59,15 @@ if want 6; then
   J6b=$(submit "$J6" --cpus-per-task=4 --mem=32G --time=12:00:00 --job-name=06b_join \
         --output=logs/06b_join_%j.log --wrap="bash workflow/06b_humann_join.sh")         && echo "step 6b: $J6b"
 fi
+J8=""; J9a=""; J9b=""
+want 8 && J8=$(submit "$J1" --array=1-"${NSAMPLE}" workflow/08_np_genes_reads.sbatch)  && echo "step 8: $J8"
+if want 9; then
+  J9a=$(submit "$J4" workflow/09_np_mags.sbatch prepare)                                 && echo "step 9a: $J9a"
+  dep9=$(echo "${J9a}${J1:+:$J1}" | sed 's/^://')
+  J9b=$(submit "$dep9" --array=1-"${NSAMPLE}" --mem=64G workflow/09_np_mags.sbatch abundance) && echo "step 9b: $J9b"
+fi
 if want 7; then
-  deps=$(IFS=:; echo "${J1}${J2:+:$J2}${J3:+:$J3}${J4:+:$J4}${J5:+:$J5}${J6b:+:$J6b}" | sed 's/^://')
+  deps=$(echo "${J1}${J2:+:$J2}${J3:+:$J3}${J4:+:$J4}${J5:+:$J5}${J6b:+:$J6b}${J8:+:$J8}${J9b:+:$J9b}" | sed 's/^://')
   J7=$(submit "$deps" workflow/07_summarise.sbatch)                                      && echo "step 7: $J7"
 fi
 echo "Monitor with: squeue -u $USER   |  logs in ${REPO}/logs and ${OUT_DIR}/*/pipeline_info"

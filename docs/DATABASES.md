@@ -15,6 +15,7 @@ sizes checked on 2026-11-16. Every file is recorded in `DB_DIR/MANIFEST.tsv` (UR
 | `mag` | **GTDB-Tk r232**, **CheckM2** (tool downloader), **geNomad** (1.11.2 downloader) | MAG taxonomy, quality, viruses/plasmids | ~65 GB | 160 GB (GTDB-Tk) |
 | `humann` | HUMAnN 3.9 ChocoPhlAn full, **UniRef90** DIAMOND, utility mapping | Gene families, pathways, KO/EC/Pfam/GO | ~40 GB | 64 GB |
 | (funcscan) | dbCAN, CARD, AMRFinderPlus, DeepARG, antiSMASH, InterProScan | Downloaded by nf-core/funcscan at first run (`--save_db`) | ~30–100 GB | — |
+| `npcycle` | **NCycDB** (NCyc_100, Tu et al. 2019), **PCycDB v1.1** (Zeng et al. 2022), **KOfam** HMM profiles + ko_list (KEGG, current release) | Nitrogen- and phosphorus-cycling gene families including homolog decoys; KEGG KOs for MAG genes | ~2.8 GB | < 8 GB |
 | `taxdump` | NCBI taxonomy dump | Names and lineages for taxpasta | 0.08 GB | — |
 
 ## Choosing what you can afford
