@@ -1,0 +1,18 @@
+name: soil-meta-r
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base=4.4
+  - r-optparse
+  - r-data.table
+  - r-dplyr
+  - r-tidyr
+  - r-ggplot2
+  - r-patchwork
+  - r-vegan
+  - r-ape
+  - r-readr
+  - bioconductor-phyloseq
+  - bioconductor-ancombc
+  - bioconductor-maaslin2

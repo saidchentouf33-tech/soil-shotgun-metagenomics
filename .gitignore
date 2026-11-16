@@ -1,0 +1,14 @@
+# data and results never go to git
+*.fastq.gz
+*.fq.gz
+results/
+work/
+.nextflow*
+logs/*.log
+bin/nextflow
+config/metadata.csv
+config/metadata_template.csv
+*.Rhistory
+.DS_Store
+__pycache__/
+*.pyc

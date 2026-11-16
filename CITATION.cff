@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this workflow, please cite it and the tools listed in docs/METHODS.md."
+title: "Soil shotgun metagenomics workflow (HPC/SLURM)"
+version: 1.0.0
+date-released: 2026-11-16
+license: MIT
+authors:
+  - family-names: "[Surname]"
+    given-names: "[Given name]"
+    affiliation: "[Institution]"
+keywords: [metagenomics, soil, shotgun sequencing, Kraken2, Kaiju, MAGs, nf-core]
