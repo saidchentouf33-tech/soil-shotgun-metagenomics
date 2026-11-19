@@ -1,20 +1,31 @@
 # Shared setup sourced by every workflow/*.sbatch script.
+# Works under SLURM (HPC) and on a single Linux computer (LOCAL_MODE=1, set by run_local.sh).
 set -euo pipefail
 REPO="${REPO_DIR_OVERRIDE:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
 source "${REPO}/config/project.env"
+if [[ "${LOCAL_MODE:-0}" == "1" ]]; then
+  source "${REPO}/config/local.env"
+  source "${REPO}/bin/local_resources.sh"
+fi
 REPO_DIR="${REPO}"
-for m in ${MODULES_TO_LOAD:-}; do module load "$m" 2>/dev/null || true; done
+if command -v module >/dev/null 2>&1; then
+  for m in ${MODULES_TO_LOAD:-}; do module load "$m" 2>/dev/null || true; done
+fi
+source "${REPO}/workflow/container.sh"
 
 SHEETS="${OUT_DIR}/sheets"
 LOGS="${OUT_DIR}/logs"
 PARAMS_USED="${OUT_DIR}/params_used"
 mkdir -p "${OUT_DIR}" "${WORK_DIR}" "${SHEETS}" "${LOGS}" "${PARAMS_USED}"
-THREADS="${SLURM_CPUS_PER_TASK:-8}"
+THREADS="${SLURM_CPUS_PER_TASK:-${MAX_CPUS:-8}}"
+
+# Nextflow: SLURM config on the HPC, local config on a workstation
+NF_CONFIG="${NF_CONFIG:-${REPO}/conf/slurm.config}"
+NF_PROFILE="${NF_PROFILE:-$(nf_container_profile)}"
+# Kaiju database whose per-read output gives the domain of N/P reads (step 8)
+KAIJU_DB_NAME="${KAIJU_DB_NAME:-${KAIJU_DB:-nr_euk}}"
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*"; }
-
-# Run a command inside a pinned container with the data, results and DB folders mounted.
-run_in() { local img="$1"; shift; apptainer exec -B "${RAW_DIR}" -B "${OUT_DIR}" -B "${DB_DIR}" -B "${WORK_DIR}" "$img" "$@"; }
 
 # Line N (1-based, header excluded) of sheets/samples.tsv -> SAMPLE RUN R1 R2
 array_row() {
@@ -28,3 +39,7 @@ nextflow_bin() {
   elif [[ -x "${REPO}/bin/nextflow" ]]; then echo "${REPO}/bin/nextflow"
   else echo "ERROR: nextflow not found; run: bash bin/install_nextflow.sh" >&2; exit 1; fi
 }
+
+# Each pipeline gets its own launch folder, so '-resume' always finds the cache of
+# THAT pipeline (Nextflow resumes the last run started in the current folder).
+nf_launch_dir() { local d="${WORK_DIR}/launch/$1"; mkdir -p "$d"; echo "$d"; }

@@ -71,7 +71,7 @@ section("classification overview", {
   save_plot(p, "01_classification_by_method", 7, 4)
 })
 
-section("domain / kingdom composition (Kraken2 core_nt)", {
+section("domain / kingdom composition (Kraken2)", {
   d <- rd(file.path(TB, "kraken2_domains.tsv"))
   d <- d[database == database[1]]
   d[, `:=`(
@@ -89,7 +89,7 @@ section("domain / kingdom composition (Kraken2 core_nt)", {
   long <- add_meta(melt(comp, id.vars = "sample", variable.name = "group", value.name = "pct"))
   p <- ggplot(long, aes(sample, pct, fill = group)) + geom_col(width = .9) +
     scale_fill_brewer(palette = "Paired") +
-    labs(x = NULL, y = "% of reads", fill = NULL, title = "Domains and kingdoms detected (Kraken2, NCBI core_nt)") +
+    labs(x = NULL, y = "% of reads", fill = NULL, title = "Domains and kingdoms detected (Kraken2)") +
     theme(axis.text.x = element_text(angle = 90, vjust = .5, hjust = 1, size = 6))
   if (has_groups) p <- p + facet_grid(~treatment, scales = "free_x", space = "free_x")
   save_plot(p, "02_domain_composition", 12, 5)
@@ -138,7 +138,7 @@ community <- function(f) {
   tag <- sub("\\.tsv$", "", basename(f))
   tp <- read_taxpasta(f); M <- tp$counts; A <- tp$ann
   rownames(M) <- A$taxonomy_id
-  colnames(M) <- sub("[_.-]?(core_nt|nr_euk|pluspfp|mpa_vJun23).*$", "", colnames(M))
+  colnames(M) <- sub("[_.-]?(core_nt|nr_euk|pluspfp16|pluspfp|progenomes|refseq_ref|kaiju_fungi|mpa_vJun23).*$", "", colnames(M))
   # human and wheat are reported separately; they are not soil community members
   drop <- A$taxonomy_id %in% c(9606, 4565) | grepl("^unclassified", A$name %||% "", ignore.case = TRUE)
   M <- M[!drop, , drop = FALSE]

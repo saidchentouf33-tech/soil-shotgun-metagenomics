@@ -14,18 +14,28 @@
 # =============================================================================
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${HERE}/../config/project.env"
-for m in ${MODULES_TO_LOAD:-}; do module load "$m" 2>/dev/null || true; done
+REPO="$(cd "${HERE}/.." && pwd)"
+source "${REPO}/config/project.env"
+if [[ "${LOCAL_MODE:-0}" == "1" ]]; then          # one Linux computer: run_local.sh databases
+  source "${REPO}/config/local.env"
+  source "${REPO}/bin/local_resources.sh"
+fi
+if command -v module >/dev/null 2>&1; then
+  for m in ${MODULES_TO_LOAD:-}; do module load "$m" 2>/dev/null || true; done
+fi
+# Which Kraken2 / Kaiju database (HPC default: the largest; local: chosen by RAM)
+KRAKEN2_DB="${KRAKEN2_DB:-core_nt}"
+KAIJU_DB="${KAIJU_DB:-nr_euk}"
 
 mkdir -p "${DB_DIR}"
 MANIFEST="${DB_DIR}/MANIFEST.tsv"
 [[ -s "$MANIFEST" ]] || printf "module\tfile\turl\tdownloaded_utc\tbytes\tmd5\n" > "$MANIFEST"
-THREADS="${SLURM_CPUS_PER_TASK:-8}"
+THREADS="${SLURM_CPUS_PER_TASK:-${MAX_CPUS:-8}}"
 
 log()  { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*"; }
 done_flag() { [[ -f "${DB_DIR}/.$1.done" ]]; }
 mark_done() { touch "${DB_DIR}/.$1.done"; log "module $1 finished"; }
-run_in() { local img="$1"; shift; apptainer exec -B "${DB_DIR}" "$img" "$@"; }
+source "${REPO}/workflow/container.sh"   # run_in: Apptainer, Singularity or Docker
 
 # fetch <module> <url> <dest-file>
 fetch() {
@@ -50,48 +60,70 @@ db_taxdump() {
 }
 
 # ---------------------------------------------------------------------------
-# 2. Kraken2 core_nt (all of NCBI core nt: bacteria, archaea, fungi, plants
-#    incl. wheat, protists, animals incl. human, viruses)   264 GB download,
-#    ~270 GB RAM to run (or --memory-mapping). Bracken k-mer files included.
+# 2. Kraken2 + Bracken. KRAKEN2_DB chooses the index (all include Bracken files):
+#    core_nt   NCBI core nt: bacteria, archaea, fungi, plants incl. wheat, protists,
+#              animals incl. human, viruses       264 GB, ~270 GB RAM   (HPC default)
+#    pluspfp   RefSeq bacteria, archaea, viruses, plasmid, human, UniVec, protozoa,
+#              fungi, plant                       214 GB, ~230 GB RAM
+#    pluspfp16 same content as pluspfp, capped to a 16 GB hash (lower sensitivity)
+#              11 GB, 16 GB RAM
 # ---------------------------------------------------------------------------
-KRAKEN2_CORE_NT_URL="https://genome-idx.s3.amazonaws.com/kraken/k2_core_nt_20251015.tar.gz"
+kraken2_file() {
+  case "$1" in
+    core_nt)   echo k2_core_nt_20251015 ;;
+    pluspfp)   echo k2_pluspfp_20261022 ;;
+    pluspfp16) echo k2_pluspfp_16_GB_20261022 ;;
+    *) echo "unknown KRAKEN2_DB=$1 (core_nt | pluspfp | pluspfp16)" >&2; return 1 ;;
+  esac
+}
+kraken2_dir() { local f; f=$(kraken2_file "$1") && echo "${DB_DIR}/kraken2/${f#k2_}"; }
 db_kraken2() {
-  done_flag kraken2 && return
-  local d="${DB_DIR}/kraken2/core_nt_20251015"
-  fetch kraken2 "$KRAKEN2_CORE_NT_URL" "${DB_DIR}/kraken2/k2_core_nt_20251015.tar.gz"
-  mkdir -p "$d"; tar -xzf "${DB_DIR}/kraken2/k2_core_nt_20251015.tar.gz" -C "$d"
+  local db="${1:-$KRAKEN2_DB}" f d
+  done_flag "kraken2_${db}" && return
+  f=$(kraken2_file "$db"); d=$(kraken2_dir "$db")
+  fetch kraken2 "https://genome-idx.s3.amazonaws.com/kraken/${f}.tar.gz" "${DB_DIR}/kraken2/${f}.tar.gz"
+  mkdir -p "$d"; tar -xzf "${DB_DIR}/kraken2/${f}.tar.gz" -C "$d"
   ls "$d"/hash.k2d "$d"/database150mers.kmer_distrib >/dev/null
-  rm -f "${DB_DIR}/kraken2/k2_core_nt_20251015.tar.gz"   # free 264 GB
-  mark_done kraken2
+  rm -f "${DB_DIR}/kraken2/${f}.tar.gz"
+  mark_done "kraken2_${db}"
 }
-
-# Optional, smaller alternative/complement: Kraken2 PlusPFP (RefSeq bacteria,
-# archaea, viruses, plasmid, human, UniVec, protozoa, fungi, plant)  214 GB
-db_kraken2_pluspfp() {
-  done_flag kraken2_pluspfp && return
-  local d="${DB_DIR}/kraken2/pluspfp_20261022"
-  fetch kraken2_pluspfp https://genome-idx.s3.amazonaws.com/kraken/k2_pluspfp_20261022.tar.gz "${DB_DIR}/kraken2/k2_pluspfp_20261022.tar.gz"
-  mkdir -p "$d"; tar -xzf "${DB_DIR}/kraken2/k2_pluspfp_20261022.tar.gz" -C "$d"
-  rm -f "${DB_DIR}/kraken2/k2_pluspfp_20261022.tar.gz"
-  mark_done kraken2_pluspfp
-}
+db_kraken2_pluspfp() { db_kraken2 pluspfp; }   # optional complement on the HPC
 
 # ---------------------------------------------------------------------------
-# 3. Kaiju (protein level — much more sensitive for novel soil taxa)
-#    nr_euk: NCBI nr bacteria, archaea, viruses, fungi & microbial eukaryotes
-#    87.5 GB download, ~ 200 GB RAM.  + fungi and viruses subsets (small).
+# 3. Kaiju (protein level — much more sensitive for novel soil taxa).
+#    KAIJU_DB chooses the main index (RAM figures from the Kaiju download page):
+#    nr_euk      NCBI nr: bacteria, archaea, viruses, fungi, microbial eukaryotes
+#                82 GB, 204 GB RAM   (HPC default)
+#    progenomes  proGenomes v3 representative bacteria/archaea + RefSeq viruses
+#                66 GB, 102 GB RAM
+#    refseq_ref  RefSeq representative bacteria/archaea + viruses   34 GB, 54 GB RAM
+#    Fungi (6 GB RAM) and viruses subsets are always added; when the main index
+#    is not nr_euk the fungi index is also profiled, so fungi are still covered.
 # ---------------------------------------------------------------------------
+kaiju_file() {
+  case "$1" in
+    nr_euk)     echo 2023/kaiju_db_nr_euk_2023-05-10 ;;
+    progenomes) echo 2023/kaiju_db_progenomes_2023-05-25 ;;
+    refseq_ref) echo 2024/kaiju_db_refseq_ref_2024-08-14 ;;
+    fungi)      echo 2026/kaiju_db_fungi_2026-09-18 ;;
+    viruses)    echo 2026/kaiju_db_viruses_2026-09-18 ;;
+    *) echo "unknown KAIJU_DB=$1 (nr_euk | progenomes | refseq_ref)" >&2; return 1 ;;
+  esac
+}
+kaiju_dir() { local f; f=$(kaiju_file "$1") && echo "${DB_DIR}/kaiju/$(basename "$f")"; }
 db_kaiju() {
-  done_flag kaiju && return
+  local db="${1:-$KAIJU_DB}" x f name
+  done_flag "kaiju_${db}" && return
   local base="https://kaiju-idx.s3.eu-central-1.amazonaws.com"
-  for f in 2023/kaiju_db_nr_euk_2023-05-10.tgz 2026/kaiju_db_fungi_2026-09-18.tgz 2026/kaiju_db_viruses_2026-09-18.tgz; do
-    local name; name=$(basename "$f" .tgz)
-    fetch kaiju "${base}/${f}" "${DB_DIR}/kaiju/${name}.tgz"
+  for x in "$db" fungi viruses; do
+    f=$(kaiju_file "$x"); name=$(basename "$f")
+    [[ -s "${DB_DIR}/kaiju/${name}/nodes.dmp" ]] && continue
+    fetch kaiju "${base}/${f}.tgz" "${DB_DIR}/kaiju/${name}.tgz"
     mkdir -p "${DB_DIR}/kaiju/${name}"
     tar -xzf "${DB_DIR}/kaiju/${name}.tgz" -C "${DB_DIR}/kaiju/${name}"
     rm -f "${DB_DIR}/kaiju/${name}.tgz"
   done
-  mark_done kaiju
+  mark_done "kaiju_${db}"
 }
 
 # ---------------------------------------------------------------------------
@@ -147,7 +179,8 @@ db_hosts() {
 }
 
 # Combined reference with genome prefixes in sequence names, and minimap2 index.
-# Needs ~ 80 GB RAM and a few hours: run as its own job (db/submit_download.sbatch hostindex).
+# Needs ~ 80 GB RAM with one 40G part (HPC). On smaller computers HOSTINDEX_PART (set by
+# bin/local_resources.sh) splits the index into parts; step 3 merges them with --split-prefix.
 db_hostindex() {
   done_flag hostindex && return
   done_flag hosts || db_hosts
@@ -155,7 +188,7 @@ db_hostindex() {
   log "building combined human+wheat reference"
   { zcat "${d}/human/chm13v2.0.fna.gz" | sed 's/^>/>HUMAN__/' ;
     zcat "${d}/wheat/IWGSC_v2.1.toplevel.fa.gz" | sed 's/^>/>WHEAT__/' ; } > "${d}/human_wheat.fa"
-  run_in "$C_MINIMAP2" minimap2 -x sr -I 40G -t "$THREADS" -d "${d}/human_wheat.sr.mmi" "${d}/human_wheat.fa"
+  run_in "$C_MINIMAP2" minimap2 -x sr -I "${HOSTINDEX_PART:-40G}" -t "$THREADS" -d "${d}/human_wheat.sr.mmi" "${d}/human_wheat.fa"
   rm -f "${d}/human_wheat.fa"
   mark_done hostindex
 }
@@ -165,12 +198,20 @@ db_hostindex() {
 # ---------------------------------------------------------------------------
 db_mag() {
   done_flag mag && return
-  fetch mag https://data.gtdb.aau.ecogenomic.org/releases/release232/232.0/auxillary_files/gtdbtk_package/full_package/gtdbtk_r232_data.tar.gz "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz"
-  tar -xzf "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz" -C "${DB_DIR}/gtdbtk"
-  rm -f "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz"
+  if [[ "${RUN_GTDBTK:-true}" == "true" ]]; then
+    if [[ ! -d "$(ls -d "${DB_DIR}"/gtdbtk/release* 2>/dev/null | head -1)" ]]; then
+      fetch mag https://data.gtdb.aau.ecogenomic.org/releases/release232/232.0/auxillary_files/gtdbtk_package/full_package/gtdbtk_r232_data.tar.gz "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz"
+      tar -xzf "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz" -C "${DB_DIR}/gtdbtk"
+      rm -f "${DB_DIR}/gtdbtk/gtdbtk_r232_data.tar.gz"
+    fi
+  else
+    log "RUN_GTDBTK=false: GTDB-Tk database skipped (MAG taxonomy can be added later on a larger machine)"
+  fi
   mkdir -p "${DB_DIR}/checkm2" "${DB_DIR}/genomad"
-  run_in docker://quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_2 checkm2 database --download --path "${DB_DIR}/checkm2"
-  run_in docker://quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0 genomad download-database "${DB_DIR}/genomad"
+  ls "${DB_DIR}"/checkm2/*/uniref100.KO.1.dmnd >/dev/null 2>&1 || \
+    run_in docker://quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_2 checkm2 database --download --path "${DB_DIR}/checkm2"
+  [[ -d "${DB_DIR}/genomad/genomad_db" ]] || \
+    run_in docker://quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0 genomad download-database "${DB_DIR}/genomad"
   printf "mag\tcheckm2/ genomad/\ttool downloaders (checkm2 1.1.0, genomad 1.11.2)\t%s\tNA\tNA\n" "$(date -u +%FT%TZ)" >> "$MANIFEST"
   mark_done mag
 }
@@ -222,37 +263,47 @@ db_npcycle() {
 # ---------------------------------------------------------------------------
 write_taxprofiler_sheet() {
   local s="${DB_DIR}/taxprofiler_databases.csv"
+  # --confidence 0.05 trims spurious single-k-mer hits on a huge DB while keeping sensitivity;
+  # set KRAKEN2_CONFIDENCE=0 to maximise (less specific) classification.
+  # KRAKEN2_MMAP=1 (set automatically when the hash does not fit in RAM) reads it from disk.
+  local conf="${KRAKEN2_CONFIDENCE:-0.05}" mm="" k ka
+  [[ "${KRAKEN2_MMAP:-0}" == "1" ]] && mm=" --memory-mapping"
   {
     echo "tool,db_name,db_params,db_type,db_path"
     # Bracken implies a Kraken2 run on the same DB; the intermediate Kraken2 report
     # (all ranks, incl. kingdoms) is saved via --bracken_save_intermediatekraken2.
-    # --confidence 0.05 trims spurious single-k-mer hits on a huge DB while keeping sensitivity;
-    # set KRAKEN2_CONFIDENCE=0 to maximise (less specific) classification.
-    local conf="${KRAKEN2_CONFIDENCE:-0.05}"
-    done_flag kraken2 && echo "bracken,core_nt,--confidence ${conf};-r 150 -l S -t 10,short,${DB_DIR}/kraken2/core_nt_20251015"
-    done_flag kraken2_pluspfp && echo "bracken,pluspfp,--confidence ${conf};-r 150 -l S -t 10,short,${DB_DIR}/kraken2/pluspfp_20261022"
-    done_flag kaiju && echo "kaiju,nr_euk,-a greedy -e 3 -E 0.00001,short,${DB_DIR}/kaiju/kaiju_db_nr_euk_2023-05-10"
+    for k in core_nt pluspfp pluspfp16; do
+      done_flag "kraken2_${k}" && echo "bracken,${k},--confidence ${conf}${mm};-r 150 -l S -t 10,short,$(kraken2_dir "$k")"
+    done
+    for ka in nr_euk progenomes refseq_ref; do
+      done_flag "kaiju_${ka}" && echo "kaiju,${ka},-a greedy -e 3 -E 0.00001,short,$(kaiju_dir "$ka")"
+    done
+    # fungi at protein level when the main Kaiju index has no eukaryotes
+    if ! done_flag kaiju_nr_euk && [[ -s "$(kaiju_dir fungi)/nodes.dmp" ]]; then
+      echo "kaiju,kaiju_fungi,-a greedy -e 3 -E 0.00001,short,$(kaiju_dir fungi)"
+    fi
     done_flag metaphlan && echo "metaphlan,mpa_vJun23,,short,${DB_DIR}/metaphlan"
   } > "$s"
   log "wrote $s"; cat "$s"
 }
 
 list_modules() {
-cat <<'EOF'
+cat <<EOM
 module            download   purpose
 taxdump           0.08 GB    NCBI taxonomy (names, lineages)
-kraken2           264 GB     Kraken2/Bracken core_nt: all domains incl. fungi, plants (wheat), human, viruses
-kraken2_pluspfp   214 GB     OPTIONAL Kraken2 RefSeq PlusPFP (not in 'all')
-kaiju             92 GB      Kaiju nr_euk (protein, sensitive) + fungi + viruses
+kraken2           11-264 GB  Kraken2/Bracken, index KRAKEN2_DB=${KRAKEN2_DB}
+                             (core_nt 264 GB | pluspfp 214 GB | pluspfp16 11 GB)
+kraken2_pluspfp   214 GB     OPTIONAL extra Kraken2 RefSeq PlusPFP (not in 'all')
+kaiju             40-90 GB   Kaiju, index KAIJU_DB=${KAIJU_DB} (nr_euk | progenomes | refseq_ref) + fungi + viruses
 metaphlan         ~20 GB     MetaPhlAn 4.1.1 vJun23_202403 (shared with HUMAnN)
 sylph             ~32 GB     sylph: GTDB r232, Soil MAGs (SMAG), RefSeq fungi, TARA euk MAGs, IMG/VR viruses
 hosts             ~9 GB      human T2T-CHM13v2.0 (FASTA + Bowtie2), wheat IWGSC v2.1 FASTA
-hostindex         (build)    combined human+wheat minimap2 index (~80 GB RAM job)
-mag               ~65 GB     GTDB-Tk r232, CheckM2, geNomad
+hostindex         (build)    combined human+wheat minimap2 index (part size ${HOSTINDEX_PART:-40G})
+mag               ~65 GB     GTDB-Tk r232 (if RUN_GTDBTK=${RUN_GTDBTK:-true}), CheckM2, geNomad
 humann            ~40 GB     HUMAnN 3.9 ChocoPhlAn, UniRef90, utility mapping
 npcycle           ~2.8 GB    NCycDB, PCycDB v1.1 (N and P cycling genes) + KOfam HMMs
 sheet            -          write taxprofiler_databases.csv from what is installed
-EOF
+EOM
 }
 
 main() {
@@ -260,7 +311,9 @@ main() {
   for mod in "$@"; do
     case "$mod" in
       list) list_modules ;;
-      all)  db_taxdump; db_hosts; db_npcycle; db_sylph; db_metaphlan; db_mag; db_humann; db_kaiju; db_kraken2; write_taxprofiler_sheet ;;
+      all)  db_taxdump; db_hosts; db_npcycle; db_sylph; db_metaphlan; db_mag; db_humann; db_kaiju; db_kraken2
+            [[ "${LOCAL_MODE:-0}" == "1" ]] && db_hostindex     # on the HPC: separate job (needs more RAM)
+            write_taxprofiler_sheet ;;
       taxdump|kraken2|kraken2_pluspfp|kaiju|metaphlan|sylph|hosts|hostindex|mag|humann|npcycle) "db_${mod}" ;;
       sheet) write_taxprofiler_sheet ;;
       *) echo "unknown module: $mod" >&2; list_modules; exit 1 ;;

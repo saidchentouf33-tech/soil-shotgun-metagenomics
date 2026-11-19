@@ -24,7 +24,7 @@ DBSHEET="${DB_DIR}/taxprofiler_databases.csv"
 cp "$DBSHEET" "${PARAMS_USED}/taxprofiler_databases.csv"
 
 cat > "${PARAMS_USED}/taxprofiler.params.yaml" <<EOF
-input: "${SHEETS}/taxprofiler_samplesheet.csv"
+input: "${TP_SHEET:-${SHEETS}/taxprofiler_samplesheet.csv}"
 databases: "${DBSHEET}"
 outdir: "${OUT_DIR}/01_taxprofiler"
 multiqc_title: "${PROJECT_NAME} taxonomic profiling"
@@ -71,10 +71,10 @@ taxpasta_add_ranklineage: true
 run_krona: true
 EOF
 
-cd "${WORK_DIR}"
+cd "$(nf_launch_dir taxprofiler)"
 "$NF" run nf-core/taxprofiler -r "${TAXPROFILER_VERSION}" \
-  -profile apptainer \
-  -c "${REPO}/conf/slurm.config" \
+  -profile "${NF_PROFILE}" \
+  -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/taxprofiler.params.yaml" \
   -work-dir "${WORK_DIR}/taxprofiler" \
   -with-report "${OUT_DIR}/01_taxprofiler/pipeline_info/nf_report.html" \

@@ -22,7 +22,7 @@ source "${SLURM_SUBMIT_DIR}/workflow/common.sh"
 NF=$(nextflow_bin)
 
 cat > "${PARAMS_USED}/mag.params.yaml" <<EOF
-input: "${SHEETS}/mag_samplesheet.csv"
+input: "${MAG_SHEET:-${SHEETS}/mag_samplesheet.csv}"
 outdir: "${OUT_DIR}/04_mag"
 multiqc_title: "${PROJECT_NAME} MAGs"
 
@@ -41,7 +41,7 @@ megahit_options: "--presets meta-large"     # recommended for complex soil metag
 coassemble_group: false
 
 # --- binning -------------------------------------------------------------------
-binning_map_mode: group
+binning_map_mode: ${MAG_BINNING_MODE:-group}
 min_contig_size: 1500
 skip_metabat2: false
 skip_maxbin2: false
@@ -56,7 +56,7 @@ bin_domain_classification_tool: tiara
 # --- bin QC and taxonomy -------------------------------------------------------
 run_checkm2: true
 checkm2_db: "$(ls -d ${DB_DIR}/checkm2/*/uniref100.KO.1.dmnd 2>/dev/null | head -1)"
-skip_gtdbtk: false
+skip_gtdbtk: ${MAG_SKIP_GTDBTK:-false}
 gtdb_db: "$(ls -d ${DB_DIR}/gtdbtk/release* 2>/dev/null | head -1)"
 gtdbtk_min_completeness: 50
 gtdbtk_max_contamination: 10
@@ -67,13 +67,16 @@ run_virus_identification: true
 genomad_db: "$(ls -d ${DB_DIR}/genomad/genomad_db 2>/dev/null | head -1)"
 EOF
 
-grep -E '^(checkm2_db|gtdb_db|genomad_db): ""' "${PARAMS_USED}/mag.params.yaml" && \
+grep -E '^(checkm2_db|genomad_db): ""' "${PARAMS_USED}/mag.params.yaml" && \
   { echo "A MAG database is missing — run: bash db/download_databases.sh mag" >&2; exit 1; }
+if [[ "${MAG_SKIP_GTDBTK:-false}" != "true" ]] && grep -qE '^gtdb_db: ""' "${PARAMS_USED}/mag.params.yaml"; then
+  echo "GTDB-Tk database missing — run: bash db/download_databases.sh mag (or set MAG_SKIP_GTDBTK=true)" >&2; exit 1
+fi
 
-cd "${WORK_DIR}"
+cd "$(nf_launch_dir mag)"
 "$NF" run nf-core/mag -r "${MAG_VERSION}" \
-  -profile apptainer \
-  -c "${REPO}/conf/slurm.config" \
+  -profile "${NF_PROFILE}" \
+  -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/mag.params.yaml" \
   -work-dir "${WORK_DIR}/mag" \
   -resume

@@ -17,7 +17,7 @@
 # -----------------------------------------------------------------------------
 source "${SLURM_SUBMIT_DIR}/workflow/common.sh"
 IN="${OUT_DIR}/01_taxprofiler/analysis_ready_fastqs"
-KJ="${OUT_DIR}/01_taxprofiler/kaiju/nr_euk"
+KJ="${OUT_DIR}/01_taxprofiler/kaiju/${KAIJU_DB_NAME}"
 OUT="${OUT_DIR}/08_np_reads"; mkdir -p "$OUT"
 NP="${DB_DIR}/npcycle"
 LIST="${SHEETS}/samples_merged.txt"

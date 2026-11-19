@@ -21,6 +21,10 @@ sizes checked on 2026-11-16. Every file is recorded in `DB_DIR/MANIFEST.tsv` (UR
 ## Choosing what you can afford
 
 * **Full discovery (recommended):** `all`, which is core_nt + nr_euk + MetaPhlAn + sylph + MAG + HUMAnN.
+* **One Linux computer:** `bash run_local.sh databases` chooses `KRAKEN2_DB` (core_nt / pluspfp /
+  pluspfp16) and `KAIJU_DB` (nr_euk / progenomes / refseq_ref) from the RAM; see the tier table in
+  [LOCAL.md](LOCAL.md). The same variables work on the HPC, e.g.
+  `KRAKEN2_DB=pluspfp bash db/download_databases.sh kraken2`.
 * **No ≥ 300 GB node:** replace core_nt with `--memory-mapping` in the Kraken2 part of `db_params`
   in `taxprofiler_databases.csv` (it reads from disk; put the DB on fast local SSD), or use Kaiju's
   smaller `refseq` / `progenomes` indexes, and rely more on sylph (5–30 GB RAM) and MAGs.

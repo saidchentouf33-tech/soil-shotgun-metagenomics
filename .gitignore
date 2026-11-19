@@ -12,3 +12,5 @@ config/metadata_template.csv
 .DS_Store
 __pycache__/
 *.pyc
+logs/local/
+config/local.env.mine

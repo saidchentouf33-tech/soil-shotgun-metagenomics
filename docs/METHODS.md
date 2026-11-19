@@ -9,6 +9,10 @@ Paired-end reads (2 × 151 bp, Illumina [NovaSeq X], [provider]) from [49] soil 
 checked for file integrity (gzip test, MD5), read-pair synchrony and basic statistics with SeqKit
 v2.14.0 [1]. Analyses were orchestrated with Nextflow v26.04.0 [2] using nf-core pipelines [3] with
 all software in version-pinned containers (Apptainer).
+[If run on a single workstation with `run_local.sh`, replace the database names below with
+those in `results/params_used/local_tier.txt` (e.g. Kraken2 PlusPFP-16 2026-10-22 and Kaiju
+proGenomes3 2023-05-25), state the computer (CPU cores, RAM), and in the MAG paragraph state
+that each sample's reads were mapped to its own assembly for binning (binning_map_mode own).]
 
 **Quality control and host removal.** nf-core/taxprofiler v2.0.1 [4] was used for adapter and
 quality trimming with fastp v0.24.0 [5] (minimum length 50 bp) and low-complexity filtering with

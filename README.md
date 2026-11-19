@@ -1,4 +1,4 @@
-# Soil shotgun metagenomics workflow (HPC / SLURM)
+# Soil shotgun metagenomics workflow (HPC or a single Linux computer)
 
 Reproducible workflow for paired-end Illumina shotgun metagenomes from soil, built to
 **identify as much of each sample as possible across all domains of life**: bacteria,
@@ -71,7 +71,28 @@ treatment is reported as % change versus `control`.
 * `np_reads_domain_share.tsv`: which domain carries each process.
 * Figures: log2 fold-change heatmaps and process boxplots.
 
-## Requirements
+## Two ways to run
+
+| | HPC with SLURM | One Linux computer |
+|---|---|---|
+| Launcher | `bash run_pipeline.sh` | `bash run_local.sh` |
+| Settings | `config/project.env` | `config/local.env` |
+| Samples | all in parallel | one after another, resumable |
+| Databases | largest (core_nt, nr_euk) | chosen automatically from the computer's RAM |
+| Guide | below | **[docs/LOCAL.md](docs/LOCAL.md)** |
+
+Quick start on a workstation (≥ 64 GB RAM):
+
+```bash
+bash run_local.sh check        # RAM tier, disk, missing software
+bash run_local.sh setup        # Nextflow
+bash run_local.sh databases    # download what fits this computer
+bash run_local.sh sheets
+bash run_local.sh samples      # sample by sample; re-run after any interruption
+bash run_local.sh final        # merged tables, MAG catalogue, N/P genomes, statistics
+```
+
+## Requirements (HPC)
 
 * A SLURM cluster with **Apptainer/Singularity** and **Java 17+** (all tools run in pinned containers).
 * At least one node with **≥ 300 GB RAM** for Kraken2 core_nt (≈ 270 GB) and Kaiju nr_euk (≈ 200 GB).
@@ -168,13 +189,17 @@ from the first read header** of each file, and writes all the sheets. Files that
 
 ```
 config/project.env          all settings (paths, SLURM, versions, containers)
-conf/slurm.config           Nextflow executor + per-process resources
+config/local.env            paths for a single Linux computer (run_local.sh)
+conf/slurm.config           Nextflow executor + per-process resources (HPC)
+conf/local.config           Nextflow settings for one computer
+run_pipeline.sh             HPC launcher (SLURM, all samples in parallel)
+run_local.sh                one-computer launcher (sample by sample, resumable)
 db/                         database download scripts
 bin/                        sample sheets, result summariser, Nextflow installer
 workflow/00…07_*.sbatch     one script per step (run_pipeline.sh chains them)
 analysis/run_analysis.R     statistics and figures
 envs/r-analysis.yml         conda environment for the R analysis
-docs/                       METHODS.md, DATABASES.md, TROUBLESHOOTING.md
+docs/                       LOCAL.md, METHODS.md, DATABASES.md, TROUBLESHOOTING.md
 ```
 
 ## License

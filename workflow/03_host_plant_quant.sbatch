@@ -22,7 +22,9 @@ IDX="${DB_DIR}/hosts/human_wheat.sr.mmi"
 [[ -s "$IDX" ]] || { echo "missing $IDX — run: sbatch db/submit_download.sbatch hostindex" >&2; exit 1; }
 
 log "mapping ${TAG}"
-run_in "$C_MINIMAP2" minimap2 -ax sr -t "$THREADS" --secondary=no "$IDX" "$R1" "$R2" 2> "${OUT}/${TAG}.minimap2.log" \
+# --split-prefix merges hits correctly when the index has several parts (built on computers with less RAM)
+SPLIT="${WORK_DIR}/mm2split/${TAG}"; mkdir -p "${WORK_DIR}/mm2split"
+run_in "$C_MINIMAP2" minimap2 -ax sr -t "$THREADS" --secondary=no --split-prefix "$SPLIT" "$IDX" "$R1" "$R2" 2> "${OUT}/${TAG}.minimap2.log" \
  | run_in "$C_SAMTOOLS" samtools view -F 0x900 - \
  | awk -v s="$SAMPLE" -v r="$RUN" 'BEGIN{OFS="\t"}
      { n++

@@ -49,10 +49,10 @@ run_amp_screening: true
 bgc_mincontiglength: 3000
 EOF
 
-cd "${WORK_DIR}"
+cd "$(nf_launch_dir funcscan)"
 "$NF" run nf-core/funcscan -r "${FUNCSCAN_VERSION}" \
-  -profile apptainer \
-  -c "${REPO}/conf/slurm.config" \
+  -profile "${NF_PROFILE}" \
+  -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/funcscan.params.yaml" \
   -work-dir "${WORK_DIR}/funcscan" \
   -resume
