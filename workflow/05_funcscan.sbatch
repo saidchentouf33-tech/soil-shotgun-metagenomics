@@ -4,6 +4,9 @@
 #SBATCH --mem=16G
 #SBATCH --time=14-00:00:00
 #SBATCH --output=logs/05_funcscan_%j.log
+#SBATCH --signal=B:USR1@900
+#SBATCH --requeue
+#SBATCH --open-mode=append
 # -----------------------------------------------------------------------------
 # Step 5 — nf-core/funcscan on the assemblies from step 4 (gene-level function).
 #   Pyrodigal gene calling on contigs >= MIN_CONTIG bp
@@ -50,7 +53,7 @@ bgc_mincontiglength: 3000
 EOF
 
 cd "$(nf_launch_dir funcscan)"
-"$NF" run nf-core/funcscan -r "${FUNCSCAN_VERSION}" \
+run_with_requeue "$NF" run nf-core/funcscan -r "${FUNCSCAN_VERSION}" \
   -profile "${NF_PROFILE}" \
   -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/funcscan.params.yaml" \

@@ -6,8 +6,19 @@ Goal: a publication describing everything in the soil (bacteria, archaea, fungi,
 wheat and human DNA), function, and bacterial nitrogen/phosphorus cycling genes, compared between treatments.
 
 ## Two ways to run
-- **HPC (SLURM):** `run_pipeline.sh` + `workflow/*.sbatch`, settings in `config/project.env`.
-  The HPC team has not answered the access request yet, so this is on hold.
+- **HPC (SLURM), now the main plan:** `run_pipeline.sh` + `workflow/*.sbatch`, settings in `config/project.env`,
+  pre-filled for the **Toubkal** supercomputer (UM6P), guide in `docs/TOUBKAL.md`. HPC team answer (2026-11-17):
+  - `himem` partition, 1.5 TB nodes; `compute` partition, ~178 GB nodes; 56 cores each.
+  - Apptainer is available; no package installs, so Java and Python come from conda (`envs/hpc-tools.yml`).
+  - Unrestricted internet; no shared databases; large data on Lustre `~/lustre/...`.
+  - From the user guide: 36 h max walltime; account `<PROJECT>-DEFAULT-CPU` (`mybalance`); himem limit 112 cores per user.
+  - How the code handles it:
+    - `SLURM_MAX_WALLTIME` caps job times.
+    - Head jobs 1, 4, 5 and the DB download self-requeue via `workflow/requeue.sh` (USR1 15 min before the limit, `scontrol requeue`, same job ID).
+    - Nextflow picks `himem` for tasks over 170 GB (`conf/slurm.config`).
+    - `bash run_pipeline.sh databases` submits all DBs plus the host index.
+    - Optional `SLURM_QOS_HEAD=long-cpu` if granted.
+  - Still to fill in by the user on Toubkal: `PROJECT_SPACE` and `SLURM_ACCOUNT` (both `CHANGE_ME`).
 - **One Linux PC, sample by sample (current plan):** `run_local.sh`, settings in `config/local.env`,
   guide in `docs/LOCAL.md`. Sets `LOCAL_MODE=1` and reuses the sbatch scripts.
 
@@ -25,6 +36,7 @@ wheat and human DNA), function, and bacterial nitrogen/phosphorus cycling genes,
 - Local binning mode is `own` (HPC uses `group`); InterProScan off by default. Both must be stated in Methods.
 
 ## Status (2026-11-19)
+- Toubkal setup tested only with dry runs and a simulated requeue signal; nothing run on Toubkal yet.
 - Local mode was tested on Windows with stubs and dry runs only. No real Nextflow, container
   or database run has happened yet.
 - Next: on the Linux PC run `bash run_local.sh check`, report RAM/cores/disk, then `setup`,

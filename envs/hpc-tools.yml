@@ -1,0 +1,12 @@
+# Java 17 (for Nextflow) and a recent Python for the helper scripts, for clusters
+# where packages cannot be installed system-wide (e.g. Toubkal).
+#   conda env create -f envs/hpc-tools.yml
+# Set NF_CONDA_ENV=soil-meta-tools in config/project.env (default) to use it.
+name: soil-meta-tools
+channels:
+  - conda-forge
+dependencies:
+  - openjdk=17
+  - python=3.12
+  - curl
+  - wget

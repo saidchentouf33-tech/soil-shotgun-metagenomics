@@ -79,7 +79,7 @@ treatment is reported as % change versus `control`.
 | Settings | `config/project.env` | `config/local.env` |
 | Samples | all in parallel | one after another, resumable |
 | Databases | largest (core_nt, nr_euk) | chosen automatically from the computer's RAM |
-| Guide | below | **[docs/LOCAL.md](docs/LOCAL.md)** |
+| Guide | below; Toubkal (UM6P): **[docs/TOUBKAL.md](docs/TOUBKAL.md)** | **[docs/LOCAL.md](docs/LOCAL.md)** |
 
 Quick start on a workstation (≥ 64 GB RAM):
 
@@ -95,6 +95,8 @@ bash run_local.sh final        # merged tables, MAG catalogue, N/P genomes, stat
 ## Requirements (HPC)
 
 * A SLURM cluster with **Apptainer/Singularity** and **Java 17+** (all tools run in pinned containers).
+  Without system Java, use the conda environment `envs/hpc-tools.yml` (`NF_CONDA_ENV` in project.env).
+* Clusters with a short maximum walltime (e.g. 36 h) work: set `SLURM_MAX_WALLTIME`; long jobs re-queue themselves.
 * At least one node with **≥ 300 GB RAM** for Kraken2 core_nt (≈ 270 GB) and Kaiju nr_euk (≈ 200 GB).
   If you have none, use `--memory-mapping` for Kraken2 (slow), or use the smaller PlusPFP index (see `docs/DATABASES.md`).
 * Storage: about **1 TB for databases** (shared, download once) and **2–4 TB scratch** for 49 soil samples.
@@ -112,9 +114,8 @@ nano config/project.env
 # 2. install Nextflow (pinned version) into bin/
 bash bin/install_nextflow.sh
 
-# 3. download all databases (resumable, ~0.9 TB, can take 1–3 days)
-sbatch --partition=<partition-with-internet> db/submit_download.sbatch all
-sbatch db/submit_download.sbatch hostindex          # after 'all' finished (human+wheat minimap2 index)
+# 3. download all databases, then build the human+wheat index (resumable, ~0.9 TB, 1–3 days)
+bash run_pipeline.sh databases      # needs internet on SLURM_DOWNLOAD_PARTITION
 
 # 4. sample metadata: build the template, fill in 'treatment' (+ block, replicate ...)
 python3 bin/make_samplesheets.py --raw-dir "$RAW_DIR" --outdir /tmp/sheets --metadata config/metadata.csv

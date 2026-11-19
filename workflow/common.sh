@@ -11,7 +11,9 @@ REPO_DIR="${REPO}"
 if command -v module >/dev/null 2>&1; then
   for m in ${MODULES_TO_LOAD:-}; do module load "$m" 2>/dev/null || true; done
 fi
+source "${REPO}/bin/hpc_env.sh"          # Java 17 + Python from conda, if NF_CONDA_ENV is set
 source "${REPO}/workflow/container.sh"
+source "${REPO}/workflow/requeue.sh"      # run_with_requeue: survive a short max walltime
 
 SHEETS="${OUT_DIR}/sheets"
 LOGS="${OUT_DIR}/logs"

@@ -4,6 +4,9 @@
 #SBATCH --mem=8G
 #SBATCH --time=14-00:00:00
 #SBATCH --output=logs/04_mag_%j.log
+#SBATCH --signal=B:USR1@900
+#SBATCH --requeue
+#SBATCH --open-mode=append
 # -----------------------------------------------------------------------------
 # Step 4 — nf-core/mag: assembly, genome binning, MAG quality and taxonomy,
 # virus and eukaryote detection. This recovers organisms that NO database
@@ -74,7 +77,7 @@ if [[ "${MAG_SKIP_GTDBTK:-false}" != "true" ]] && grep -qE '^gtdb_db: ""' "${PAR
 fi
 
 cd "$(nf_launch_dir mag)"
-"$NF" run nf-core/mag -r "${MAG_VERSION}" \
+run_with_requeue "$NF" run nf-core/mag -r "${MAG_VERSION}" \
   -profile "${NF_PROFILE}" \
   -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/mag.params.yaml" \

@@ -37,6 +37,10 @@ done_flag() { [[ -f "${DB_DIR}/.$1.done" ]]; }
 mark_done() { touch "${DB_DIR}/.$1.done"; log "module $1 finished"; }
 source "${REPO}/workflow/container.sh"   # run_in: Apptainer, Singularity or Docker
 
+# On Lustre, spread very large files over several storage targets (faster loading of
+# the 200+ GB Kraken2/Kaiju indexes). Applies to files created afterwards; no-op elsewhere.
+stripe_big() { mkdir -p "$1"; command -v lfs >/dev/null 2>&1 && lfs setstripe -c "${LUSTRE_STRIPE_COUNT:-4}" "$1" 2>/dev/null || true; }
+
 # fetch <module> <url> <dest-file>
 fetch() {
   local mod="$1" url="$2" dest="$3"
@@ -81,6 +85,7 @@ db_kraken2() {
   local db="${1:-$KRAKEN2_DB}" f d
   done_flag "kraken2_${db}" && return
   f=$(kraken2_file "$db"); d=$(kraken2_dir "$db")
+  stripe_big "${DB_DIR}/kraken2"; stripe_big "$d"
   fetch kraken2 "https://genome-idx.s3.amazonaws.com/kraken/${f}.tar.gz" "${DB_DIR}/kraken2/${f}.tar.gz"
   mkdir -p "$d"; tar -xzf "${DB_DIR}/kraken2/${f}.tar.gz" -C "$d"
   ls "$d"/hash.k2d "$d"/database150mers.kmer_distrib >/dev/null
@@ -115,6 +120,7 @@ db_kaiju() {
   local db="${1:-$KAIJU_DB}" x f name
   done_flag "kaiju_${db}" && return
   local base="https://kaiju-idx.s3.eu-central-1.amazonaws.com"
+  stripe_big "${DB_DIR}/kaiju"
   for x in "$db" fungi viruses; do
     f=$(kaiju_file "$x"); name=$(basename "$f")
     [[ -s "${DB_DIR}/kaiju/${name}/nodes.dmp" ]] && continue

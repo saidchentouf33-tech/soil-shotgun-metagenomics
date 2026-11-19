@@ -4,6 +4,9 @@
 #SBATCH --mem=8G
 #SBATCH --time=7-00:00:00
 #SBATCH --output=logs/01_taxprofiler_%j.log
+#SBATCH --signal=B:USR1@900
+#SBATCH --requeue
+#SBATCH --open-mode=append
 # -----------------------------------------------------------------------------
 # Step 1 — nf-core/taxprofiler: read QC + human removal + multi-database taxonomy.
 #   fastp (adapters, quality, length >= 50, low-complexity filter)
@@ -72,7 +75,7 @@ run_krona: true
 EOF
 
 cd "$(nf_launch_dir taxprofiler)"
-"$NF" run nf-core/taxprofiler -r "${TAXPROFILER_VERSION}" \
+run_with_requeue "$NF" run nf-core/taxprofiler -r "${TAXPROFILER_VERSION}" \
   -profile "${NF_PROFILE}" \
   -c "${NF_CONFIG}" \
   -params-file "${PARAMS_USED}/taxprofiler.params.yaml" \
