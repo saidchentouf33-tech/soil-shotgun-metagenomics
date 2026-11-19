@@ -85,7 +85,7 @@ Resulting layout (change single paths in `config/local.env` if, e.g., databases 
 ```
 ~/Documents/SAID_WORK/
 ├── soil-shotgun-metagenomics/   this repository
-├── soil_data/raw_fastq/         RAW_DIR  – copy all raw *_R1/_R2 fastq.gz here
+├── shotgun_sequencing/          RAW_DIR  – all raw *_R1/_R2 fastq.gz, directly in this folder
 ├── soil_data/results/           OUT_DIR
 ├── soil_data/work/              WORK_DIR – temporary, delete after 'final'
 └── databases/                   DB_DIR   – 220–760 GB depending on the tier
