@@ -69,11 +69,26 @@ conda env create -f envs/r-analysis.yml
 
 ## 3. Get the code and set the paths
 
+Everything lives in one project folder (`PROJECT_ROOT`), by default the folder you clone
+the repository into. **Paths must not contain spaces** (Nextflow and several tools break);
+`run_local.sh` stops with an error if they do.
+
 ```bash
-git clone https://github.com/saidchentouf33-tech/soil-shotgun-metagenomics.git ~/soil-shotgun-metagenomics
-cd ~/soil-shotgun-metagenomics
-nano config/local.env      # RAW_DIR, OUT_DIR, WORK_DIR, DB_DIR
+mkdir -p ~/Documents/SAID_WORK && cd ~/Documents/SAID_WORK
+git clone https://github.com/saidchentouf33-tech/soil-shotgun-metagenomics.git
+cd soil-shotgun-metagenomics
 cp config/metadata.example.csv config/metadata.csv && nano config/metadata.csv
+```
+
+Resulting layout (change single paths in `config/local.env` if, e.g., databases go on another disk):
+
+```
+~/Documents/SAID_WORK/
+├── soil-shotgun-metagenomics/   this repository
+├── soil_data/raw_fastq/         RAW_DIR  – copy all raw *_R1/_R2 fastq.gz here
+├── soil_data/results/           OUT_DIR
+├── soil_data/work/              WORK_DIR – temporary, delete after 'final'
+└── databases/                   DB_DIR   – 220–760 GB depending on the tier
 ```
 
 Copy all raw FASTQ files (both runs of a sample, if you have them) into `RAW_DIR`.

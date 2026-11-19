@@ -31,4 +31,7 @@ wheat and human DNA), function, and bacterial nitrogen/phosphorus cycling genes,
   `databases` (in tmux), `sheets`, the pilot sample, then `samples`, then `final`.
   Debug failures from `logs/local/<sample>.<step>.log`.
 - Raw FASTQ files are not in git. Copy them to `RAW_DIR` on the Linux PC.
+- Linux PC project folder: `/home/c3s/Documents/SAID WORK` (has a space -> must be renamed
+  `SAID_WORK`). `config/local.env` puts RAW/OUT/WORK/DB under `PROJECT_ROOT` (default: the folder
+  holding the clone); `run_local.sh` refuses any path with a space.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

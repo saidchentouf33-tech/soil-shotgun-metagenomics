@@ -45,9 +45,18 @@ LOGDIR="${REPO}/logs/local"
 LOCAL_SAMPLE_STEPS="${LOCAL_SAMPLE_STEPS:-0 1 3 6 8 4}"
 LOCAL_FINAL_STEPS="${LOCAL_FINAL_STEPS:-1 4 2 6b 9 5 7}"
 export RUN_INTERPROSCAN="${RUN_INTERPROSCAN:-false}"   # InterProScan needs a ~100 GB database: off locally
+for _v in REPO RAW_DIR OUT_DIR WORK_DIR DB_DIR METADATA; do
+  if [[ "${!_v}" == *[[:space:]]* ]]; then
+    echo "ERROR: $_v contains a space: '${!_v}'" >&2
+    echo "  Nextflow and several tools break on spaces. Rename the folder, e.g.:" >&2
+    echo "    mv \"\$HOME/Documents/SAID WORK\" \"\$HOME/Documents/SAID_WORK\"" >&2
+    echo "  (or set PROJECT_ROOT / the paths in config/local.env to a folder without spaces)" >&2
+    exit 1
+  fi
+done
 mkdir -p "$LOGDIR"
 
-say() { printf '[%s] %s\n' "$(date +%F' '%T)" "$*"; }
+say(){ printf '[%s] %s\n' "$(date +%F' '%T)" "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 gb()  { df -BG --output=avail "$1" 2>/dev/null | tail -1 | tr -dc '0-9'; }
 
