@@ -191,7 +191,9 @@ db_sylph() {
 db_hosts() {
   done_flag hosts && return
   local d="${DB_DIR}/hosts"
-  fetch hosts https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/009/914/755/GCA_009914755.4_T2T-CHM13v2.0/GCA_009914755.4_T2T-CHM13v2.0_genomic.fna.gz "${d}/human/chm13v2.0.fna.gz"
+  # T2T-CHM13v2.0 analysis set (UCSC chr names, chrY PARs masked) from the T2T consortium S3
+  # bucket; NCBI GCA_009914755.4 is the same assembly but downloads far slower from some clusters.
+  fetch hosts https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/analysis_set/chm13v2.0.fa.gz "${d}/human/chm13v2.0.fna.gz"
   fetch hosts https://genome-idx.s3.amazonaws.com/bt/chm13v2.0.zip "${d}/human/chm13v2.0.zip"
   mkdir -p "${d}/human/bowtie2"; unzip -o -q "${d}/human/chm13v2.0.zip" -d "${d}/human/bowtie2"
   # flatten (zip contains a folder) so the directory holds the *.bt2 files directly
