@@ -41,12 +41,29 @@ source "${REPO}/workflow/container.sh"   # run_in: Apptainer, Singularity or Doc
 # the 200+ GB Kraken2/Kaiju indexes). Applies to files created afterwards; no-op elsewhere.
 stripe_big() { mkdir -p "$1"; command -v lfs >/dev/null 2>&1 && lfs setstripe -c "${LUSTRE_STRIPE_COUNT:-4}" "$1" 2>/dev/null || true; }
 
+# archive_ok <file>: integrity test for compressed downloads (other files always pass)
+archive_ok() {
+  case "$1" in
+    *.gz|*.tgz) gzip -t "$1" 2>/dev/null ;;
+    *.zip)      unzip -tqq "$1" >/dev/null 2>&1 ;;
+    *)          [[ -s "$1" ]] ;;
+  esac
+}
+
 # fetch <module> <url> <dest-file>
 fetch() {
   local mod="$1" url="$2" dest="$3"
   mkdir -p "$(dirname "$dest")"
   log "downloading $url"
   wget -c -q --show-progress --tries=20 --waitretry=30 -O "$dest" "$url"
+  # A file-system hiccup (e.g. Lustre eviction) can leave a complete-looking but corrupt
+  # archive that 'wget -c' would never fetch again: test it, and download it once more if bad.
+  if ! archive_ok "$dest"; then
+    log "corrupt download, fetching again: $dest"
+    rm -f "$dest"
+    wget -q --show-progress --tries=20 --waitretry=30 -O "$dest" "$url"
+    archive_ok "$dest" || { log "ERROR: $dest is still corrupt after a fresh download"; return 1; }
+  fi
   local bytes md5
   bytes=$(stat -c %s "$dest")
   md5=$(md5sum "$dest" | cut -d' ' -f1)
