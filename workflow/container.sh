@@ -22,7 +22,8 @@ run_in() {
   local img="$1"; shift
   local d binds=()
   for d in "${RAW_DIR:-}" "${OUT_DIR:-}" "${DB_DIR:-}" "${WORK_DIR:-}" "${REPO:-}"; do
-    [[ -n "$d" && -d "$d" ]] && binds+=("$d")
+    # bind the real path: a path through a symbolic link would be broken inside the container
+    [[ -n "$d" && -d "$d" ]] && binds+=("$(readlink -f "$d")")
   done
   case "$CONTAINER_ENGINE" in
     apptainer|singularity)
