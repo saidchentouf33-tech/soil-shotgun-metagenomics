@@ -178,8 +178,17 @@ db_sylph() {
   mkdir -p "${DB_DIR}/sylph/taxonomy"
   # config file location is shared with workflow/02_sylph.sbatch
   export SYLPH_TAXONOMY_CONFIG="${DB_DIR}/sylph/taxonomy/sylph-tax_config.json"
-  run_in "$C_SYLPHTAX" sylph-tax download --download-to "${DB_DIR}/sylph/taxonomy/"
-  mark_done sylph
+  # sylph-tax fetches many small metadata files; a server can answer 504 or stall forever.
+  # Try 3 times, 30 min each. If it still fails, carry on with the other modules (sylph is
+  # then not marked done, so the next run of this script tries the taxonomy again).
+  local i
+  for i in 1 2 3; do
+    if RUN_TIMEOUT=30m run_in "$C_SYLPHTAX" sylph-tax download --download-to "${DB_DIR}/sylph/taxonomy/"; then
+      mark_done sylph; return 0
+    fi
+    log "sylph-tax download failed (attempt $i of 3)"; sleep 60
+  done
+  log "WARNING: sylph taxonomy not downloaded; other modules continue. Re-run: bash db/download_databases.sh sylph"
 }
 
 # ---------------------------------------------------------------------------
