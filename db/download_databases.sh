@@ -50,18 +50,36 @@ archive_ok() {
   esac
 }
 
+# get_url <url> <dest> [resume]   one download attempt, resumable
+# A single HTTP stream to a distant server can be very slow (on Toubkal wget reached only
+# ~100 KB/s on the Kaiju bucket while 16 parallel ranges reached tens of MB/s), so use
+# aria2c with several connections when it is installed; otherwise fall back to wget.
+get_url() {
+  local url="$1" dest="$2" resume="${3:-1}"
+  if command -v aria2c >/dev/null 2>&1; then
+    local a=(-x "${DL_CONNECTIONS:-16}" -s "${DL_CONNECTIONS:-16}" -k 20M --file-allocation=none
+             --summary-interval=60 --console-log-level=warn --retry-wait=30 -m 20 --timeout=60)
+    [[ "$resume" == 1 ]] && a+=(-c)
+    aria2c "${a[@]}" -d "$(dirname "$dest")" -o "$(basename "$dest")" "$url"
+  else
+    local w=(-q --show-progress --tries=20 --waitretry=30)
+    [[ "$resume" == 1 ]] && w+=(-c)
+    wget "${w[@]}" -O "$dest" "$url"
+  fi
+}
+
 # fetch <module> <url> <dest-file>
 fetch() {
   local mod="$1" url="$2" dest="$3"
   mkdir -p "$(dirname "$dest")"
   log "downloading $url"
-  wget -c -q --show-progress --tries=20 --waitretry=30 -O "$dest" "$url"
+  get_url "$url" "$dest" 1
   # A file-system hiccup (e.g. Lustre eviction) can leave a complete-looking but corrupt
-  # archive that 'wget -c' would never fetch again: test it, and download it once more if bad.
+  # archive that a resumed download would never fetch again: test it, and fetch it once more if bad.
   if ! archive_ok "$dest"; then
     log "corrupt download, fetching again: $dest"
-    rm -f "$dest"
-    wget -q --show-progress --tries=20 --waitretry=30 -O "$dest" "$url"
+    rm -f "$dest" "${dest}.aria2"
+    get_url "$url" "$dest" 0
     archive_ok "$dest" || { log "ERROR: $dest is still corrupt after a fresh download"; return 1; }
   fi
   local bytes md5

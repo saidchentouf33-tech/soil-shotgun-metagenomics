@@ -10,3 +10,4 @@ dependencies:
   - python=3.12
   - curl
   - wget
+  - aria2   # parallel-connection downloader for the reference databases
